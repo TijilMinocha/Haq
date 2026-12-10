@@ -12,6 +12,7 @@ import { AlertsScreen } from '@/features/alerts/AlertsScreen';
 import { OperatorLoginScreen } from '@/features/operator/OperatorLoginScreen';
 import { OperatorCasesScreen } from '@/features/operator/OperatorCasesScreen';
 import { DemoScreen } from '@/features/demo/DemoScreen';
+import { AssistantScreen } from '@/features/assistant/AssistantScreen';
 
 export default function App() {
   return (
@@ -30,6 +31,7 @@ export default function App() {
           <Route path="/operator/login" element={<OperatorLoginScreen />} />
           <Route path="/operator" element={<OperatorCasesScreen />} />
           <Route path="/demo" element={<DemoScreen />} />
+          <Route path="/assistant" element={<AssistantScreen />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </AppShell>

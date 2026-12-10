@@ -118,6 +118,30 @@ export function LandingScreen() {
             </Card>
           )}
 
+          <Link
+            to="/assistant"
+            className="block w-full rounded-2xl border-2 border-[#0f766e] bg-[#0f766e] p-5 text-white transition-all hover:bg-[#0d5f58] active:scale-[0.99]"
+          >
+            <div className="flex items-center gap-4">
+              <span className="grid h-12 w-12 sm:h-14 sm:w-14 shrink-0 place-items-center rounded-xl bg-white/15 text-2xl sm:text-3xl">
+                🎙️
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-base sm:text-lg font-bold">
+                    {isHi ? 'हक़ मित्र से बोलकर बात करें' : 'Talk to Haq Mitra'}
+                  </h3>
+                  <span className="text-xl font-bold">→</span>
+                </div>
+                <p className="mt-1 text-xs sm:text-sm leading-relaxed text-teal-50/90">
+                  {isHi
+                    ? 'बोलिए क्या मामला है। मित्र ख़ुद सवाल पूछेगा, काग़ज़ात पढ़ेगा और बताएगा कि कितना बीमा बनता है — सब एक ही स्क्रीन पर।'
+                    : 'Say what happened. It asks the questions, reads your documents and tells you what cover you can claim — all on one screen.'}
+                </p>
+              </div>
+            </div>
+          </Link>
+
           <div className="space-y-3">
             <div className="flex items-center justify-between px-1">
               <h2 className="text-lg font-bold text-slate-900">
