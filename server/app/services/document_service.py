@@ -1,3 +1,4 @@
+import logging
 from datetime import UTC, datetime
 
 from app.core.errors import AppError
@@ -11,6 +12,7 @@ from app.schemas.document import DocumentPatch, DocumentView, fields_model
 from app.services.case_service import CaseService
 
 ALLOWED_TYPES = frozenset({"image/jpeg", "image/png", "image/webp", "application/pdf"})
+logger = logging.getLogger(__name__)
 
 
 class DocumentService:
@@ -57,12 +59,20 @@ class DocumentService:
                 "extractor_unavailable", 503, "Document reading is unavailable. Try again."
             ) from exc
         # Only the extracted fields live on; the uploaded bytes are dropped with this call.
+        parsed_fields = mask_model(fields_model(kind).model_validate(result.fields.model_dump()))
+        logger.info(
+            "Document processed case=%s kind=%s confidence=%.3f fields=%s",
+            record.view.code,
+            kind.value,
+            result.confidence,
+            parsed_fields.model_dump(mode="json"),
+        )
         document = DocumentView(
             id=new_id("d"),
             kind=kind,
             status=DocumentStatus.EXTRACTED,
             confidence=result.confidence,
-            fields=fields_model(kind).model_validate(result.fields.model_dump()),
+            fields=parsed_fields,
         )
         return await self._replace_documents(record, [*record.view.documents, document])
 

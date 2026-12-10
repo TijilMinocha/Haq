@@ -10,23 +10,41 @@ Image = np.ndarray
 
 _TARGET_WIDTH = 2000
 _PDF_DPI = 200
+_MAX_PDF_PAGES = 15
 _SKEW_SEARCH_DEG = 10.0
 _SKEW_STEP_DEG = 0.5
 _SKEW_PROBE_WIDTH = 800
 
 
-def decode(content: bytes, content_type: str) -> Image:
+def _render_pdf_pages(content: bytes) -> list[Image]:
+    try:
+        with pymupdf.open(stream=content, filetype="pdf") as doc:
+            if len(doc) == 0:
+                raise UnreadableDocument("pdf has no pages")
+            pages: list[Image] = []
+            for page in doc[:_MAX_PDF_PAGES]:
+                pix = page.get_pixmap(dpi=_PDF_DPI, colorspace=pymupdf.csGRAY)
+                pages.append(
+                    np.frombuffer(pix.samples, dtype=np.uint8).reshape(pix.h, pix.w).copy()
+                )
+            return pages
+    except UnreadableDocument:
+        raise
+    except Exception as exc:
+        raise UnreadableDocument("pdf could not be rendered") from exc
+
+
+def decode_all(content: bytes, content_type: str) -> list[Image]:
     if content_type == "application/pdf":
-        try:
-            with pymupdf.open(stream=content, filetype="pdf") as doc:
-                pix = doc[0].get_pixmap(dpi=_PDF_DPI, colorspace=pymupdf.csGRAY)
-                return np.frombuffer(pix.samples, dtype=np.uint8).reshape(pix.h, pix.w).copy()
-        except Exception as exc:
-            raise UnreadableDocument("pdf could not be rendered") from exc
+        return _render_pdf_pages(content)
     image = cv2.imdecode(np.frombuffer(content, dtype=np.uint8), cv2.IMREAD_GRAYSCALE)
     if image is None:
         raise UnreadableDocument("image could not be decoded")
-    return image
+    return [image]
+
+
+def decode(content: bytes, content_type: str) -> Image:
+    return decode_all(content, content_type)[0]
 
 
 def resize(gray: Image) -> Image:
@@ -69,6 +87,14 @@ def binarise(gray: Image) -> Image:
     )
 
 
-def prepare(content: bytes, content_type: str) -> Image:
-    gray = resize(decode(content, content_type))
+def _prepare_image(raw: Image) -> Image:
+    gray = resize(raw)
     return binarise(rotate(gray, estimate_skew(gray)))
+
+
+def prepare(content: bytes, content_type: str) -> Image:
+    return _prepare_image(decode(content, content_type))
+
+
+def prepare_pages(content: bytes, content_type: str) -> list[Image]:
+    return [_prepare_image(raw) for raw in decode_all(content, content_type)]

@@ -19,6 +19,7 @@ dependencies = [
     "python-multipart>=0.0.34",
     "pyyaml>=6.0.4",
     "rapidfuzz>=3.14.6",
+    "rapidocr-onnxruntime>=1.4.4",
     "sqlalchemy[asyncio]>=2.1.9",
     "uvicorn[standard]>=0.54.0",
 ]
@@ -46,7 +47,7 @@ strict = true
 plugins = ["pydantic.mypy"]
 
 [[tool.mypy.overrides]]
-module = ["pytesseract.*", "cv2.*", "pymupdf.*", "indic_transliteration.*"]
+module = ["pytesseract.*", "cv2.*", "pymupdf.*", "indic_transliteration.*", "rapidocr_onnxruntime.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

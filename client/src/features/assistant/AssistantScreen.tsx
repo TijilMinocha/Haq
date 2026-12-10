@@ -78,6 +78,9 @@ export function AssistantScreen() {
     (found, bubble) => (bubble.kind === 'findings' ? bubble.evaluation : found),
     undefined,
   );
+  const hasDocuments = bubbles.some(
+    (bubble) => bubble.kind === 'request' && bubble.state === 'read',
+  );
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
@@ -211,6 +214,7 @@ export function AssistantScreen() {
                 onReplay={replay}
                 onUpload={(file) => void assistant.attachFile(file)}
                 evaluation={latestFindings}
+                hasDocuments={hasDocuments}
               />
             ))}
             {!bubbles.some((b) => b.kind === 'user') && (
@@ -330,6 +334,7 @@ interface BubbleViewProps {
   onReplay: (text: string) => void;
   onUpload: (file: File) => void;
   evaluation: Evaluation | undefined;
+  hasDocuments: boolean;
 }
 
 function BubbleView({
@@ -340,6 +345,7 @@ function BubbleView({
   onReplay,
   onUpload,
   evaluation,
+  hasDocuments,
 }: BubbleViewProps) {
   if (bubble.kind === 'assistant') {
     return (
@@ -447,7 +453,7 @@ function BubbleView({
   }
 
   if (bubble.kind === 'findings') {
-    return <FindingsCard evaluation={bubble.evaluation} lang={lang} />;
+    return <FindingsCard evaluation={bubble.evaluation} lang={lang} hasDocuments={hasDocuments} />;
   }
 
   return <FinalCard caseId={bubble.caseId} isHi={isHi} evaluation={evaluation} />;
@@ -456,9 +462,10 @@ function BubbleView({
 interface FindingsCardProps {
   evaluation: Evaluation;
   lang: 'hi' | 'en';
+  hasDocuments: boolean;
 }
 
-function FindingsCard({ evaluation, lang }: FindingsCardProps) {
+function FindingsCard({ evaluation, lang, hasDocuments }: FindingsCardProps) {
   const { t: translate } = useTranslation();
   const isHi = lang === 'hi';
   const covers = evaluation.covers.filter((cover) => cover.status !== 'not_found');
@@ -550,10 +557,14 @@ function FindingsCard({ evaluation, lang }: FindingsCardProps) {
       )}
 
       {evaluation.total_claimable === 0 && covers.length === 0 && (
-        <p className="text-xs text-slate-600">
-          {isHi
-            ? 'अभी तक कोई बीमा नहीं मिला — पासबुक की फ़ोटो पढ़ने के बाद पता चलेगा।'
-            : 'No cover found yet — this fills in once the passbook is read.'}
+        <p className="text-xs text-slate-600 leading-relaxed">
+          {hasDocuments
+            ? isHi
+              ? 'अपलोड किए गए पन्ने में कोई बीमा प्रीमियम कटौती (₹436 या ₹20) नहीं मिली। अगर पासबुक के और पन्ने हैं (खासकर मई–जून की एंट्री), तो उन्हें अपलोड करें।'
+              : 'No insurance premium debit (₹436 or ₹20) was found on the uploaded page. If your passbook has other pages (especially May–June entries), please upload those.'
+            : isHi
+              ? 'अभी तक कोई बीमा नहीं मिला — पासबुक की फ़ोटो पढ़ने के बाद पता चलेगा।'
+              : 'No cover found yet — this fills in once the passbook is read.'}
         </p>
       )}
     </Card>
@@ -573,6 +584,21 @@ function FinalCard({
     .filter((cover) => cover.amount > 0)
     .map((cover) => cover.scheme);
   const primary = schemes[0];
+
+  if (schemes.length === 0) {
+    return (
+      <Card className="space-y-2 border-slate-300 bg-slate-50/60 p-4">
+        <p className="text-sm font-bold text-slate-900">
+          {isHi ? 'कोई दावा योग्य बीमा नहीं मिला' : 'No claimable cover found'}
+        </p>
+        <p className="text-xs leading-relaxed text-slate-600">
+          {isHi
+            ? 'अपलोड किए गए काग़ज़ात में PMJJBY/PMSBY प्रीमियम या RuPay कार्ड का योग्य लेन-देन नहीं मिला, इसलिए अभी कोई दावा फ़ॉर्म नहीं बना है। अगर पासबुक के मई–जून वाले पन्ने अलग हैं, तो उन्हें दोबारा अपलोड करके जाँचें।'
+            : 'No PMJJBY/PMSBY premium debit or qualifying RuPay transaction was found in the uploaded documents, so no claim forms were generated. If your May–June passbook entries are on another page, upload that page to re-check.'}
+        </p>
+      </Card>
+    );
+  }
 
   return (
     <Card className="space-y-2.5 border-slate-300 p-4">
@@ -605,13 +631,6 @@ function FinalCard({
           </button>
         )}
       </div>
-      {schemes.length === 0 && (
-        <p className="text-xs text-slate-600">
-          {isHi
-            ? 'कोई ऐसा कवर नहीं मिला जिसका दावा बनता हो, इसलिए फ़ॉर्म नहीं हैं।'
-            : 'No cover came out claimable, so there is no form to fill.'}
-        </p>
-      )}
     </Card>
   );
 }
