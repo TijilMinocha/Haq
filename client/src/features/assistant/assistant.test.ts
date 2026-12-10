@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { CaseView } from '@/api/types';
 
 import { callsOf, errorFromResponse, textOf, type GeminiPart } from './gemini';
-import { DOCUMENT_KINDS, DOCUMENT_LABELS, summarise } from './tools';
+import { DOCUMENT_KINDS, DOCUMENT_LABELS, fallbackSummaryResponse, summarise } from './tools';
 
 const view: CaseView = {
   id: 'c1',
@@ -140,5 +140,29 @@ describe('document labels', () => {
       expect(DOCUMENT_LABELS[kind].hi.length).toBeGreaterThan(0);
       expect(DOCUMENT_LABELS[kind].en.length).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('quota fallback summary', () => {
+  it('names the claimable amount and asks for the next missing document', () => {
+    const reply = fallbackSummaryResponse(view, 'en');
+    expect(reply.nextDoc).toBe('death_certificate');
+    expect(reply.text).toContain('6 lakh');
+  });
+
+  it('never claims all docs are given when only passbook is uploaded and event type is unknown', () => {
+    const passbookOnly: CaseView = {
+      ...view,
+      event: { type: null, date: null },
+      evaluation: {
+        ...view.evaluation,
+        checklist: [
+          { scheme: 'PMJJBY', document_kind: 'passbook', required: true, status: 'received' },
+        ],
+      },
+    };
+    const reply = fallbackSummaryResponse(passbookOnly, 'en');
+    expect(reply.finalReport).toBeUndefined();
+    expect(reply.text).toContain('natural death, accidental death, or disability');
   });
 });

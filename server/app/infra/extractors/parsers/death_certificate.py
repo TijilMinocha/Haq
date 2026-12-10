@@ -13,15 +13,15 @@ from app.schemas.document import DeathCertificateFields
 
 # Certificates print bilingual labels ("नाम / Name :"), so each label accepts either script.
 _NAME = re.compile(
-    r"name\s*of\s*(?:the\s*)?deceased|मृतक\s*का\s*नाम|(?<![a-z])name(?!\s*of\s*(?:father|mother|husband|wife|informant))",
+    r"name\s*[o0]f\s*(?:the\s*)?deceased|मृतक\s*का\s*नाम|(?<![a-z])name(?!\s*[o0]f\s*(?:father|mother|husband|wife|informant))",
     re.I,
 )
-_DATE_OF_DEATH = re.compile(r"date\s*of\s*death|मृत्यु\s*की\s*(?:तिथि|तारीख)", re.I)
-_DATE_OF_BIRTH = re.compile(r"date\s*of\s*birth|जन्म\s*(?:की\s*)?(?:तिथि|तारीख)", re.I)
+_DATE_OF_DEATH = re.compile(r"date\s*[o0]f\s*death|मृत्यु\s*की\s*(?:तिथि|तारीख)", re.I)
+_DATE_OF_BIRTH = re.compile(r"date\s*[o0]f\s*birth|जन्म\s*(?:की\s*)?(?:तिथि|तारीख)", re.I)
 _AGE = re.compile(r"(?<![a-z])age(?:\s*at\s*death)?|आयु", re.I)
-_PLACE = re.compile(r"place\s*of\s*death|मृत्यु\s*का\s*स्थान", re.I)
+_PLACE = re.compile(r"place\s*[o0]f\s*death|मृत्यु\s*का\s*स्थान", re.I)
 _REGISTRATION = re.compile(r"registration\s*(?:no|number)\.?|पंजीकरण\s*संख्या", re.I)
-_CAUSE = re.compile(r"cause\s*of\s*death", re.I)
+_CAUSE = re.compile(r"cause\s*[o0]f\s*death", re.I)
 
 
 def _first_date(page: OcrPage, label: re.Pattern[str]) -> date | None:

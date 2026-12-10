@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { isApiError } from '@/api/errors';
-import type { DocumentKind, Evaluation } from '@/api/types';
+import type { CaseView, DocumentKind, Evaluation } from '@/api/types';
 import {
   isSpeechRecognitionSupported,
   isSpeechSynthesisSupported,
@@ -22,7 +22,14 @@ import {
 } from './gemini';
 import { systemPrompt } from './prompt';
 import { loadSettings, saveSettings, type AssistantSettings } from './settings';
-import { TOOLS, executeTool, uploadDocument, type ToolOutcome } from './tools';
+import {
+  TOOLS,
+  executeTool,
+  fallbackSummaryResponse,
+  summarise,
+  uploadDocument,
+  type ToolOutcome,
+} from './tools';
 
 export type Phase = 'idle' | 'thinking' | 'speaking' | 'listening';
 
@@ -85,6 +92,7 @@ export function useAssistant() {
 
   const turns = useRef<GeminiTurn[]>([]);
   const caseId = useRef<string | null>(null);
+  const latestView = useRef<CaseView | null>(null);
   const pendingRef = useRef<PendingDocument | null>(null);
   const settingsRef = useRef(settings);
   const languageRef = useRef(lang);
@@ -123,7 +131,7 @@ export function useAssistant() {
     );
   };
 
-  const applyOutcome = (outcome: ToolOutcome): void => {
+  const applyOutcome = (outcome: Omit<ToolOutcome, 'response'>): void => {
     if (outcome.caseId && outcome.caseCode && outcome.pin) {
       caseId.current = outcome.caseId;
       push({ id: nextId(), kind: 'case', code: outcome.caseCode, pin: outcome.pin });
@@ -285,7 +293,20 @@ export function useAssistant() {
       }
     } catch (error) {
       busy.current = false;
-      setProblem(error instanceof AssistantError ? error.code : 'unknown');
+      const code = error instanceof AssistantError ? error.code : 'unknown';
+      if (code === 'quota' && latestView.current) {
+        const fallback = fallbackSummaryResponse(latestView.current, languageRef.current);
+        if (fallback.nextDoc) {
+          applyOutcome({ request: { kind: fallback.nextDoc, why: '' } });
+        }
+        if (fallback.finalReport) {
+          applyOutcome({ finalReport: true });
+        }
+        push({ id: nextId(), kind: 'assistant', text: fallback.text });
+        speakThenListen(fallback.text);
+        return;
+      }
+      setProblem(code);
       setPhase('idle');
       return;
     }
@@ -326,6 +347,7 @@ export function useAssistant() {
     cancelVoice();
     turns.current = [];
     caseId.current = null;
+    latestView.current = null;
     pendingRef.current = null;
     busy.current = false;
     setPending(null);
@@ -352,19 +374,32 @@ export function useAssistant() {
     }
     setProblem(null);
     patchRequest(target.bubbleId, 'reading');
+    let uploadedView: CaseView;
     try {
-      await uploadDocument(id, target.kind, file);
+      uploadedView = await uploadDocument(id, target.kind, file);
     } catch (error) {
       patchRequest(target.bubbleId, 'waiting');
       setProblem(isApiError(error, 'document_unreadable') ? 'unreadable' : 'upload_failed');
       return;
     }
+    latestView.current = uploadedView;
     patchRequest(target.bubbleId, 'read');
     pendingRef.current = null;
     setPending(null);
+    applyOutcome({ findings: uploadedView.evaluation });
+    const summaryJson = JSON.stringify(summarise(uploadedView));
     turns.current = [
       ...turns.current,
-      { role: 'user', parts: [{ text: `The user just uploaded: ${target.kind}.` }] },
+      {
+        role: 'user',
+        parts: [
+          {
+            text:
+              `The user just uploaded: ${target.kind}. ` +
+              `Updated case_summary (no PII, no need to call read_progress): ${summaryJson}`,
+          },
+        ],
+      },
     ];
     await runModel();
   };

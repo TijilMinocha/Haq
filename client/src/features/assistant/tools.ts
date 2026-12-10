@@ -202,6 +202,100 @@ export function summarise(view: CaseView): Record<string, unknown> {
   };
 }
 
+export function fallbackSummaryResponse(
+  view: CaseView,
+  language: 'hi' | 'en',
+): { text: string; nextDoc?: DocumentKind; finalReport?: boolean } {
+  const ev = view.evaluation;
+  const activeCovers = ev.covers.filter((c) => c.amount > 0);
+  const uploadedKinds = new Set(view.documents.map((d) => d.kind));
+  const missing = Array.from(
+    new Set(
+      ev.checklist
+        .filter((item) => item.required && item.status === 'missing')
+        .map((item) => item.document_kind),
+    ),
+  );
+
+  // If event type isn't known yet in claim mode, the backend checklist only has passbook so far.
+  if (view.mode === 'claim' && !view.event.type) {
+    if (activeCovers.length === 0) {
+      return {
+        text:
+          language === 'hi'
+            ? 'अभी तक पासबुक में कोई बीमा प्रीमियम कटौती नहीं मिली। अगर और पन्ने हैं (खासकर मई–जून के) तो अपलोड करें, और बताएं कि घटना किस प्रकार और किस तारीख को हुई।'
+            : 'No insurance premium deduction was found on this passbook page yet. If you have more pages (especially May–June), upload them, and tell me what happened and on what date.',
+        nextDoc: 'passbook',
+      };
+    }
+    const totalLakhs = (ev.total_claimable / 100000).toFixed(
+      ev.total_claimable % 100000 === 0 ? 0 : 1,
+    );
+    return {
+      text:
+        language === 'hi'
+          ? `अच्छी खबर है — आपकी पासबुक से लगभग ${totalLakhs} लाख रुपये तक का बीमा दिख रहा है। आगे कौन-से काग़ज़ लगेंगे यह बताने के लिए कृपया बताएं: क्या यह स्वाभाविक मृत्यु थी, सड़क/अन्य दुर्घटना, या विकलांगता — और घटना की तारीख क्या थी?`
+          : `Good news — from your passbook, up to ${totalLakhs} lakh rupees in cover is visible. To tell you which documents are needed next, please tell me whether this was a natural death, accidental death, or disability, and the date it happened.`,
+    };
+  }
+
+  // Ensure core claim documents are never skipped even if checklist is partial.
+  if (view.mode === 'claim') {
+    const coreDocs: DocumentKind[] =
+      view.event.type === 'accidental_disability'
+        ? ['disability_certificate', 'aadhaar_deceased', 'nominee_bank_proof']
+        : ['death_certificate', 'aadhaar_deceased', 'aadhaar_nominee', 'nominee_bank_proof'];
+    for (const kind of coreDocs) {
+      if (!uploadedKinds.has(kind) && !missing.includes(kind)) {
+        missing.push(kind);
+      }
+    }
+  }
+
+  const nextDoc = missing[0];
+
+  if (activeCovers.length === 0) {
+    return {
+      text:
+        language === 'hi'
+          ? 'अभी तक अपलोड किए गए पन्नों में कोई बीमा प्रीमियम कटौती नहीं मिली। अगर पासबुक के मई या जून वाले पन्ने अलग हैं, तो कृपया उन्हें अपलोड करें।'
+          : 'No insurance premium deduction was found on the uploaded pages yet. If you have other passbook pages from May or June, please upload them.',
+      nextDoc: 'passbook',
+    };
+  }
+
+  const totalLakhs = (ev.total_claimable / 100000).toFixed(ev.total_claimable % 100000 === 0 ? 0 : 1);
+  if (nextDoc) {
+    const docLabel = DOCUMENT_LABELS[nextDoc][language];
+    return {
+      text:
+        language === 'hi'
+          ? `अच्छी खबर है — आपकी पासबुक से लगभग ${totalLakhs} लाख रुपये तक के बीमा की पात्रता दिख रही है। आगे बढ़ने के लिए कृपया ${docLabel} अपलोड करें।`
+          : `Good news — from your passbook, you may be eligible for up to ${totalLakhs} lakh rupees in cover. To move forward, please upload your ${docLabel}.`,
+      nextDoc,
+    };
+  }
+
+  const hasNameMismatch = ev.flags.some((f) => f.code === 'name_mismatch');
+  if (hasNameMismatch) {
+    return {
+      text:
+        language === 'hi'
+          ? `आपके काग़ज़ात मिल गए हैं और ${totalLakhs} लाख रुपये तक का दावा बनता है, लेकिन पासबुक और मृत्यु प्रमाण पत्र में नाम की वर्तनी अलग है — बैंक में एक साधारण शपथ पत्र (Affidavit) साथ ले जाएं। नीचे आपका दावा फ़ॉर्म तैयार है।`
+          : `Your documents are in with up to ${totalLakhs} lakh rupees claimable, though there is a minor name spelling mismatch between the passbook and death certificate — bring a simple Same-Person Affidavit to the bank. Your claim forms are ready below.`,
+      finalReport: true,
+    };
+  }
+
+  return {
+    text:
+      language === 'hi'
+        ? `आपके सभी ज़रूरी काग़ज़ात मिल गए हैं और ${totalLakhs} लाख रुपये तक का दावा बनता है। नीचे आपका दावा फ़ॉर्म तैयार है।`
+        : `All required documents are in, with up to ${totalLakhs} lakh rupees claimable. Your claim forms are ready below.`,
+    finalReport: true,
+  };
+}
+
 export async function loadCase(caseId: string): Promise<CaseView> {
   return unwrap(
     api.GET('/api/v1/cases/{case_id}', { params: { path: { case_id: caseId } } }),
