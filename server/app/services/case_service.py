@@ -70,7 +70,7 @@ class CaseService:
         )
         return await self._store(view, DEMO_PIN, operator_id, scenario_id=scenario_id)
 
-    async def resume(self, data: CaseResume) -> CaseResumed:
+    async def resume(self, data: CaseResume, operator_id: str | None = None) -> CaseResumed:
         await self._limiter.check(data.case_code)
         record = await self._cases.get_by_code(data.case_code)
         if record is None or not verify_secret(record.pin_hash, data.pin):
@@ -79,6 +79,8 @@ class CaseService:
         await self._limiter.reset(data.case_code)
         token = new_case_token()
         record.token_hashes.add(hash_case_token(token))
+        if operator_id is not None and record.owner_operator_id is None:
+            record.owner_operator_id = operator_id
         await self._cases.save(record)
         return CaseResumed(case_id=record.view.id, access_token=token)
 

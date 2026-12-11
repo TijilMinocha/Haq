@@ -4,6 +4,7 @@ import { useNavigate, useParams } from 'react-router';
 import { useCase } from '@/api/hooks';
 import type { CoverStatus } from '@/components/ui/StatusBadge';
 import { formatDate, formatINR, daysLeftLabel } from '@/lib/format';
+import { downloadSamePersonAffidavit, shareCaseOnWhatsApp } from '@/lib/share';
 import { isSpeechSynthesisSupported, speak, stopSpeaking } from '@/lib/speech';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -134,12 +135,21 @@ export function ResultScreen() {
                 {blockers.map((flag, idx) => (
                   <div
                     key={idx}
-                    className="rounded-xl bg-white p-3.5 text-xs sm:text-sm font-semibold text-red-900 border border-red-200 shadow-2xs"
+                    className="rounded-xl bg-white p-3.5 text-xs sm:text-sm font-semibold text-red-900 border border-red-200 shadow-2xs space-y-2"
                   >
                     <p>
                       {t(`flags.${flag.code}`, flag.params as Record<string, unknown>) ||
                         flag.code}
                     </p>
+                    {flag.code === 'name_mismatch' && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => downloadSamePersonAffidavit(caseData, isHi ? 'hi' : 'en')}
+                      >
+                        📄 {isHi ? 'शपथ पत्र (Affidavit) डाउनलोड करें' : 'Download Same-Person Affidavit'}
+                      </Button>
+                    )}
                   </div>
                 ))}
               </div>
@@ -185,7 +195,7 @@ export function ResultScreen() {
           )}
 
           {/* Next Step Action Button */}
-          <div className="pt-2">
+          <div className="pt-2 space-y-2.5">
             <Button
               variant="primary"
               size="lg"
@@ -195,6 +205,23 @@ export function ResultScreen() {
               {isHi
                 ? 'कागज़ात जोड़ें और सुधारें →'
                 : 'Provide Documents & Fix Issues →'}
+            </Button>
+            <Button
+              variant="outline"
+              size="md"
+              fullWidth
+              onClick={() =>
+                shareCaseOnWhatsApp({
+                  caseCode: caseData.code,
+                  totalClaimable: evaluation.total_claimable,
+                  missingDocs: evaluation.checklist
+                    .filter((c) => c.required && c.status === 'missing')
+                    .map((c) => t(`document_kind.${c.document_kind}`)),
+                  lang: isHi ? 'hi' : 'en',
+                })
+              }
+            >
+              📲 {isHi ? 'केस विवरण WhatsApp पर भेजें' : 'Share Case Checklist on WhatsApp'}
             </Button>
           </div>
         </div>

@@ -1,10 +1,10 @@
 import logging
 
 from app.core.attempts import AttemptStore
-from app.core.errors import invalid_credentials
+from app.core.errors import AppError, invalid_credentials
 from app.core.security import hash_secret, issue_operator_jwt, new_id, verify_secret
 from app.infra.db.repositories import OperatorRecord, OperatorRepository
-from app.schemas.auth import LoginRequest, LoginResponse, Operator
+from app.schemas.auth import LoginRequest, LoginResponse, Operator, RegisterRequest
 
 log = logging.getLogger(__name__)
 
@@ -36,6 +36,22 @@ class AuthService:
             await self._limiter.fail(email)
             raise invalid_credentials()
         await self._limiter.reset(email)
+        return LoginResponse(access_token=issue_operator_jwt(record.id), operator=to_schema(record))
+
+    async def register(self, data: RegisterRequest) -> LoginResponse:
+        email = data.email.strip().lower()
+        name = data.name.strip()
+        if not name or "@" not in email:
+            raise AppError("invalid_registration", 422, "Enter a valid name and email.")
+        if await self._operators.get_by_email(email) is not None:
+            raise AppError("email_exists", 409, "An account with this email already exists.")
+        record = OperatorRecord(
+            id=new_id("usr"),
+            email=email,
+            name=name,
+            password_hash=hash_secret(data.password),
+        )
+        await self._operators.add(record)
         return LoginResponse(access_token=issue_operator_jwt(record.id), operator=to_schema(record))
 
     async def seed(self) -> int:

@@ -24,6 +24,9 @@ export function OperatorCasesScreen() {
   };
 
   const caseList = (casesQuery.data as CaseSummary[] | undefined) ?? [];
+  const totalDiscovered = caseList.reduce((acc, c) => acc + c.total_claimable, 0);
+  const claimCount = caseList.filter((c) => c.mode === 'claim').length;
+  const protectCount = caseList.filter((c) => c.mode === 'protect').length;
 
   return (
     <div className="space-y-6">
@@ -46,6 +49,34 @@ export function OperatorCasesScreen() {
             {isHi ? 'लॉगआउट' : 'Logout'}
           </Button>
         </div>
+      </div>
+
+      {/* Impact Summary Bar */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <Card className="p-4 bg-teal-50/60 border-teal-200">
+          <p className="text-xs font-bold uppercase tracking-wider text-[#0f766e]">
+            {isHi ? 'कुल खोजा गया बीमा हक' : 'Unclaimed Value Discovered'}
+          </p>
+          <p className="text-2xl font-black text-slate-950 mt-1 font-mono">
+            {formatINR(totalDiscovered)}
+          </p>
+        </Card>
+        <Card className="p-4 bg-white border-slate-200">
+          <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+            {isHi ? 'सहायता प्राप्त परिवार' : 'Total Cases Assisted'}
+          </p>
+          <p className="text-2xl font-black text-slate-900 mt-1 font-mono">
+            {caseList.length}
+          </p>
+        </Card>
+        <Card className="p-4 bg-white border-slate-200">
+          <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+            {isHi ? 'दावा बनाम सुरक्षा जाँच' : 'Claims vs. Living Checks'}
+          </p>
+          <p className="text-lg font-extrabold text-slate-900 mt-1.5">
+            {claimCount} {isHi ? 'दावे' : 'Claims'} • {protectCount} {isHi ? 'जीवित जाँच' : 'Living'}
+          </p>
+        </Card>
       </div>
 
       <div>

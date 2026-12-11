@@ -1,7 +1,13 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 
-import { clearOperatorSession, getOperatorToken, setOperatorSession } from '@/lib/authStore';
+import {
+  clearOperatorSession,
+  getOperatorToken,
+  setOperatorSession,
+  type SessionRole,
+} from '@/lib/authStore';
 import { saveCase } from '@/lib/caseStore';
+import { env } from '@/config/env';
 
 import { api, unwrap } from './client';
 import type {
@@ -12,6 +18,7 @@ import type {
   DocumentKind,
   DocumentPatch,
   LoginRequest,
+  LoginResponse,
 } from './types';
 
 export const queryKeys = {
@@ -148,15 +155,55 @@ export function useStartDemo() {
   });
 }
 
-export function useLogin() {
+export interface RegisterRequest {
+  name: string;
+  email: string;
+  password: string;
+}
+
+export function useRegister() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (body: LoginRequest) => unwrap(api.POST('/api/v1/auth/login', { body })),
+    mutationFn: async (body: RegisterRequest): Promise<LoginResponse> => {
+      const res = await fetch(`${env.apiOrigin}/api/v1/auth/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      const payload = (await res.json().catch(() => ({}))) as LoginResponse & {
+        error?: { code?: string; message?: string };
+        detail?: string;
+      };
+      if (!res.ok) {
+        throw new Error(payload.error?.message || payload.detail || 'Registration failed');
+      }
+      return payload;
+    },
     onSuccess: (res) => {
       setOperatorSession({
         token: res.access_token,
         name: res.operator.name,
         email: res.operator.email,
+        role: 'citizen',
+      });
+      client.setQueryData(queryKeys.me, res.operator);
+    },
+  });
+}
+
+export function useLogin() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ role: _role, ...body }: LoginRequest & { role?: SessionRole }) => {
+      void _role;
+      return unwrap(api.POST('/api/v1/auth/login', { body }));
+    },
+    onSuccess: (res, vars) => {
+      setOperatorSession({
+        token: res.access_token,
+        name: res.operator.name,
+        email: res.operator.email,
+        role: vars.role ?? 'citizen',
       });
       client.setQueryData(queryKeys.me, res.operator);
     },
