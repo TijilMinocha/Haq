@@ -194,6 +194,52 @@ export function ResultScreen() {
             </Card>
           )}
 
+          {/* What You Need To Do Now (Action Plan) */}
+          <Card className="p-5 space-y-3 bg-teal-50/40 border-[#0f766e]/30 shadow-2xs">
+            <h2 className="text-sm sm:text-base font-extrabold text-slate-900 flex items-center gap-2">
+              <span>🧭</span>
+              <span>{isHi ? 'अब आपको क्या करना है (3 कदम)' : 'What You Need to Do Now (3 Steps)'}</span>
+            </h2>
+            <ol className="list-decimal pl-5 space-y-2 text-xs sm:text-sm text-slate-700 leading-relaxed">
+              <li>
+                <strong className="text-slate-900">
+                  {isHi ? 'रुकावटें दूर करें:' : 'Resolve blockers:'}
+                </strong>{' '}
+                {blockers.length > 0
+                  ? isHi
+                    ? 'ऊपर लाल बॉक्स में दी गई कमियाँ (जैसे नाम का अंतर होने पर शपथ पत्र) ठीक करें।'
+                    : 'Fix the items flagged in the red box above (e.g., download the Same-Person Affidavit if names differ).'
+                  : isHi
+                    ? 'कोई बड़ी रुकावट नहीं मिली — सीधे काग़ज़ात जोड़ें।'
+                    : 'No blockers found — proceed straight to document upload.'}
+              </li>
+              <li>
+                <strong className="text-slate-900">
+                  {isHi ? 'ज़रूरी काग़ज़ात इकट्ठा करें:' : 'Gather required documents:'}
+                </strong>{' '}
+                {evaluation.checklist.some((c) => c.required && c.status === 'missing')
+                  ? Array.from(
+                      new Set(
+                        evaluation.checklist
+                          .filter((c) => c.required && c.status === 'missing')
+                          .map((c) => t(`document_kind.${c.document_kind}`)),
+                      ),
+                    ).join(', ')
+                  : isHi
+                    ? 'सभी मुख्य काग़ज़ात तैयार हैं।'
+                    : 'All core documents are ready.'}
+              </li>
+              <li>
+                <strong className="text-slate-900">
+                  {isHi ? 'होम ब्रांच में जमा करें:' : 'Submit at Home Bank Branch:'}
+                </strong>{' '}
+                {isHi
+                  ? '30 दिनों के भीतर (अधिकतम 90 दिन कारण सहित) फॉर्म जमा कर पावती लें। बैंक को 7 दिन में और बीमा कंपनी को अगले 7 दिन में भुगतान करना होता है।'
+                  : 'Submit within 30 days (up to 90 days with written reason) and get a stamped receipt. DFS rules require 7-day bank forwarding + 7-day insurer payout.'}
+              </li>
+            </ol>
+          </Card>
+
           {/* Next Step Action Button */}
           <div className="pt-2 space-y-2.5">
             <Button

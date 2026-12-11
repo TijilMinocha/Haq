@@ -16,34 +16,46 @@ const SAMPLE_MAP: Partial<
   >
 > = {
   death_certificate: {
-    path: '/samples/sunita_death_certificate.png',
-    filename: 'sunita_death_certificate.png',
-    labelHi: 'नमूना मृत्यु प्रमाण पत्र',
-    labelEn: 'Use Sample',
+    path: '/samples/cases/full_6lakh/full_death_certificate.pdf',
+    filename: 'full_death_certificate.pdf',
+    labelHi: 'नमूना मृत्यु प्रमाण पत्र (PDF)',
+    labelEn: 'Use Sample PDF',
   },
   rupay_card: {
-    path: '/samples/sunita_rupay_card.png',
-    filename: 'sunita_rupay_card.png',
-    labelHi: 'नमूना रूपे कार्ड',
-    labelEn: 'Use Sample',
+    path: '/samples/cases/full_6lakh/full_rupay_card.pdf',
+    filename: 'full_rupay_card.pdf',
+    labelHi: 'नमूना रूपे कार्ड (PDF)',
+    labelEn: 'Use Sample PDF',
   },
   aadhaar_deceased: {
-    path: '/samples/sunita_aadhaar.png',
-    filename: 'sunita_aadhaar.png',
-    labelHi: 'नमूना आधार कार्ड',
-    labelEn: 'Use Sample',
+    path: '/samples/cases/full_6lakh/full_aadhaar_deceased.pdf',
+    filename: 'full_aadhaar_deceased.pdf',
+    labelHi: 'नमूना आधार कार्ड (PDF)',
+    labelEn: 'Use Sample PDF',
   },
   nominee_bank_proof: {
-    path: '/samples/sunita_nominee_bank_proof.png',
-    filename: 'sunita_nominee_bank_proof.png',
-    labelHi: 'नमूना बैंक पासबुक',
-    labelEn: 'Use Sample',
+    path: '/samples/cases/full_6lakh/full_nominee_bank_proof.pdf',
+    filename: 'full_nominee_bank_proof.pdf',
+    labelHi: 'नमूना बैंक पासबुक (PDF)',
+    labelEn: 'Use Sample PDF',
   },
   aadhaar_nominee: {
-    path: '/samples/sunita_aadhaar_nominee.png',
-    filename: 'sunita_aadhaar_nominee.png',
-    labelHi: 'नमूना आधार (नॉमिनी)',
-    labelEn: 'Use Sample',
+    path: '/samples/cases/full_6lakh/full_aadhaar_nominee.pdf',
+    filename: 'full_aadhaar_nominee.pdf',
+    labelHi: 'नमूना आधार - नॉमिनी (PDF)',
+    labelEn: 'Use Sample PDF',
+  },
+  fir: {
+    path: '/samples/cases/full_6lakh/full_fir.pdf',
+    filename: 'full_fir.pdf',
+    labelHi: 'नमूना FIR (PDF)',
+    labelEn: 'Use Sample PDF',
+  },
+  postmortem: {
+    path: '/samples/cases/full_6lakh/full_postmortem.pdf',
+    filename: 'full_postmortem.pdf',
+    labelHi: 'नमूना पोस्टमार्टम (PDF)',
+    labelEn: 'Use Sample PDF',
   },
 };
 
@@ -122,7 +134,8 @@ export function DocumentsScreen() {
     try {
       const res = await fetch(samplePath);
       const blob = await res.blob();
-      const file = new File([blob], fileName, { type: 'image/png' });
+      const mimeType = fileName.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'image/png';
+      const file = new File([blob], fileName, { type: mimeType });
       await uploadDoc.mutateAsync({ kind, file });
     } catch {
       setUploadError(t('errors.unknown_error'));

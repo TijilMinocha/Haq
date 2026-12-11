@@ -102,9 +102,10 @@ export function ScanScreen() {
     try {
       const res = await fetch(samplePath);
       const blob = await res.blob();
-      const file = new File([blob], fileName, { type: 'image/png' });
+      const mimeType = fileName.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'image/png';
+      const file = new File([blob], fileName, { type: mimeType });
       setSelectedFile(file);
-      setPreviewUrl(samplePath);
+      setPreviewUrl(mimeType.startsWith('image/') ? samplePath : null);
       setErrorMessage(null);
       setShowTips(false);
     } catch {
@@ -196,24 +197,39 @@ export function ScanScreen() {
                   <div className="flex flex-wrap justify-center gap-2">
                     <button
                       type="button"
-                      onClick={() => handleLoadSample('/samples/sunita_passbook.png', 'sunita_passbook.png')}
+                      onClick={() =>
+                        handleLoadSample(
+                          '/samples/cases/full_6lakh/full_passbook_6pages.pdf',
+                          'full_passbook_6pages.pdf',
+                        )
+                      }
                       className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-teal-50 text-[#0f766e] border border-teal-200 hover:bg-teal-100 cursor-pointer transition-colors"
                     >
-                      📄 {isHi ? 'सुनीता (₹6 लाख दावा)' : 'Sunita (₹6L Claim)'}
+                      📄 {isHi ? 'पूर्ण ₹6 लाख दावा (6-पेज PDF)' : 'Full ₹6L Claim (6-pg PDF)'}
                     </button>
                     <button
                       type="button"
-                      onClick={() => handleLoadSample('/samples/meena_passbook.png', 'meena_passbook.png')}
-                      className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 cursor-pointer transition-colors"
-                    >
-                      📄 {isHi ? 'मीना (लीन अवधि)' : 'Meena (Lien)'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleLoadSample('/samples/raju_passbook.png', 'raju_passbook.png')}
+                      onClick={() =>
+                        handleLoadSample(
+                          '/samples/cases/partial_2lakh/partial_passbook_6pages.pdf',
+                          'partial_passbook_6pages.pdf',
+                        )
+                      }
                       className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 cursor-pointer transition-colors"
                     >
-                      📄 {isHi ? 'राजू (सुरक्षा जाँच)' : 'Raju (Protect)'}
+                      📄 {isHi ? 'आंशिक ₹2 लाख (6-पेज PDF)' : 'Partial ₹2L (6-pg PDF)'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleLoadSample(
+                          '/samples/cases/noclaim_0/noclaim_passbook_6pages.pdf',
+                          'noclaim_passbook_6pages.pdf',
+                        )
+                      }
+                      className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 cursor-pointer transition-colors"
+                    >
+                      📄 {isHi ? 'कोई दावा नहीं ₹0 (6-पेज PDF)' : 'No Claim ₹0 (6-pg PDF)'}
                     </button>
                   </div>
                 </div>

@@ -198,8 +198,8 @@ export function SubmitScreen() {
                   {isHi ? 'पावती (Receipt) अवश्य लें:' : 'Always obtain receipt:'}
                 </strong>{' '}
                 {isHi
-                  ? 'फ़ॉर्म जमा करने के बाद बैंक की सील और तारीख वाली पावती (acknowledgment) ज़रूर लें।'
-                  : 'Get a stamped and dated receipt with claim reference number.'}
+                  ? 'फ़ॉर्म जमा करने के बाद बैंक की सील और तारीख वाली पावती (acknowledgment) ज़रूर लें। सरकारी नियम (DFS) के अनुसार बैंक को 7 दिन में केस आगे भेजना और बीमा कंपनी को अगले 7 दिन में भुगतान करना होता है।'
+                  : 'Get a stamped and dated receipt with claim reference number. Under DFS rules, the bank must forward the file within 7 days and the insurer must settle within 7 days.'}
               </li>
             </ol>
           </Card>

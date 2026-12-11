@@ -67,6 +67,7 @@ export function AlertsScreen() {
   }
 
   const { alerts, covers } = caseData.evaluation;
+  const activeCovers = covers.filter((c) => c.status === 'eligible' || c.status === 'likely_eligible');
   const needsEnrollment = covers.some(
     (c) => c.status === 'not_found' || c.status === 'lapsed' || c.status === 'ineligible',
   );
@@ -168,6 +169,88 @@ export function AlertsScreen() {
               </Card>
             );
           })}
+        </div>
+      )}
+
+      {/* Active Cover Maintenance & Nominee Preparedness (when covers are active) */}
+      {activeCovers.length > 0 && (
+        <div className="space-y-4 pt-2 border-t border-slate-200">
+          <div>
+            <h2 className="text-lg sm:text-xl font-extrabold text-slate-900">
+              ✅ {isHi ? 'अब आपको क्या करना है (बीमा चालू रखने व परिवार की तैयारी)' : 'What to Do Now (Keep Covers Active & Prepare Family)'}
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-600 mt-1">
+              {isHi
+                ? 'आपका बीमा चालू है। इसे बंद होने से बचाने और ज़रूरत पड़ने पर परिवार को तुरंत दावा दिलाने के लिए ये 3 बातें ध्यान रखें:'
+                : 'Your cover is active. Follow these 3 rules so it never lapses and your family can claim smoothly if ever needed:'}
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <Card className="p-4 sm:p-5 space-y-2 bg-emerald-50/30 border-emerald-200">
+              <p className="font-bold text-sm text-emerald-950">
+                1. {isHi ? '25 मई से पहले ₹500 बैलेंस रखें' : 'Keep ₹500+ Before May 25'}
+              </p>
+              <p className="text-xs text-slate-700 leading-relaxed">
+                {isHi
+                  ? 'PMJJBY (₹436) और PMSBY (₹20) का सालाना प्रीमियम 25–31 मई के बीच ऑटो-डेबिट होता है। खाते में कम से कम ₹500 रखें।'
+                  : 'PMJJBY (₹436) and PMSBY (₹20) auto-debit between May 25 and May 31. Keep at least ₹500 in the account.'}
+              </p>
+            </Card>
+
+            <Card className="p-4 sm:p-5 space-y-2 bg-emerald-50/30 border-emerald-200">
+              <p className="font-bold text-sm text-emerald-950">
+                2. {isHi ? 'हर 90 दिन में RuPay कार्ड चलाएँ' : 'Use RuPay Card Every 90 Days'}
+              </p>
+              <p className="text-xs text-slate-700 leading-relaxed">
+                {isHi
+                  ? 'RuPay दुर्घटना बीमा चालू रखने के लिए हर 90 दिन में कम से कम 1 बार ATM, दुकान (POS) या बैंक मित्र पर कार्ड ज़रूर इस्तेमाल करें।'
+                  : 'Perform at least 1 ATM, POS, or Bank Mitra transaction every 90 days to keep your ₹2L RuPay accident cover active.'}
+              </p>
+            </Card>
+
+            <Card className="p-4 sm:p-5 space-y-2 bg-emerald-50/30 border-emerald-200">
+              <p className="font-bold text-sm text-emerald-950">
+                3. {isHi ? 'पासबुक में नॉमिनी का नाम जाँचें' : 'Verify Nominee in Passbook'}
+              </p>
+              <p className="text-xs text-slate-700 leading-relaxed">
+                {isHi
+                  ? 'सुनिश्चित करें कि पासबुक में नॉमिनी का नाम और वर्तनी सही दर्ज है — वरना दावे में उत्तराधिकार प्रमाण पत्र (Succession) मांगा जाता है।'
+                  : 'Ensure your nominee name is registered and spelled right in the passbook — otherwise a court Legal Heir certificate is required.'}
+              </p>
+            </Card>
+          </div>
+
+          <Card className="p-5 space-y-3 bg-white border-slate-200">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <h3 className="font-bold text-sm sm:text-base text-slate-900">
+                👨‍👩‍👧 {isHi ? 'परिवार / नॉमिनी के लिए दावा गाइड (Future Claim Checklist)' : 'Nominee Claim Guide (Share With Family)'}
+              </h3>
+              <span className="text-[11px] font-semibold text-[#0f766e] bg-teal-50 border border-teal-200 px-2.5 py-0.5 rounded-full self-start">
+                {isHi ? 'DFS नियम: 7+7 दिन में भुगतान' : 'DFS SLA: 7+7 Days Settlement'}
+              </span>
+            </div>
+            <ul className="space-y-2 text-xs text-slate-700 leading-relaxed">
+              <li>
+                • <strong>PMJJBY (₹2,00,000):</strong>{' '}
+                {isHi
+                  ? 'किसी भी कारण मृत्यु पर — 30 दिन में (अधिकतम 90 दिन कारण सहित) होम बैंक शाखा में मृत्यु प्रमाण पत्र, नॉमिनी आधार और पासबुक/कैंसिल चेक जमा करें।'
+                  : 'For death due to any reason — submit Death Certificate, Nominee KYC, and Passbook/Cancelled Cheque at the home branch within 30 days (up to 90 days with reason).'}
+              </li>
+              <li>
+                • <strong>PMSBY (₹2,00,000):</strong>{' '}
+                {isHi
+                  ? 'दुर्घटना मृत्यु या स्थायी विकलांगता पर — मृत्यु/विकलांगता प्रमाण पत्र के साथ पुलिस FIR और पोस्टमार्टम रिपोर्ट (PMR) जोड़ना अनिवार्य है।'
+                  : 'For accidental death or disability — FIR and Post-Mortem Report (or Civil Surgeon Disability Certificate) are mandatory along with Nominee KYC.'}
+              </li>
+              <li>
+                • <strong>RuPay PMJDY (₹1L–₹2L):</strong>{' '}
+                {isHi
+                  ? 'दुर्घटना की तारीख से 90 दिन के भीतर सूचना देना अनिवार्य है। पासबुक में पिछले 90 दिन का कार्ड लेन-देन प्रमाण साथ रखें।'
+                  : 'Must be intimated within 90 days (hard cutoff) with FIR, Post-Mortem, and passbook proof of RuPay transaction in the prior 90 days.'}
+              </li>
+            </ul>
+          </Card>
         </div>
       )}
 
