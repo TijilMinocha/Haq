@@ -6,33 +6,69 @@ export function shareCaseOnWhatsApp(options: {
   pin?: string;
   totalClaimable?: number;
   missingDocs?: string[];
+  activeCovers?: string[];
+  missingCovers?: string[];
+  missingGap?: number;
   lang: 'hi' | 'en';
 }): void {
-  const { caseCode, pin, totalClaimable, missingDocs, lang } = options;
+  const {
+    caseCode,
+    pin,
+    totalClaimable,
+    missingDocs,
+    activeCovers,
+    missingCovers,
+    missingGap,
+    lang,
+  } = options;
   const lines: string[] = [];
 
   if (lang === 'hi') {
-    lines.push(`*हक़ (Haq) — जन सुरक्षा बीमा केस*`);
+    lines.push(`*हक़ (Haq) — जन सुरक्षा बीमा रिपोर्ट*`);
     lines.push(`केस कोड: *${caseCode}*`);
     if (pin) lines.push(`सुरक्षा पिन: *${pin}*`);
     if (totalClaimable !== undefined && totalClaimable > 0) {
       lines.push(`अनुमानित बीमा राशि: *${formatINR(totalClaimable)}*`);
     }
+    if (activeCovers && activeCovers.length > 0) {
+      lines.push(`✅ सक्रिय कवर: ${activeCovers.join(', ')}`);
+    }
+    if (missingCovers && missingCovers.length > 0) {
+      lines.push(`⚠️ चालू नहीं मिलीं: ${missingCovers.join(', ')}`);
+      if (missingGap && missingGap > 0) {
+        lines.push(`सुरक्षा कमी: *${formatINR(missingGap)} तक*`);
+      }
+      lines.push(
+        `अगला कदम: होम बैंक शाखा या बैंक मित्र (CSP) पर पासबुक, आधार, नॉमिनी नाम और ₹500 बैलेंस के साथ जाकर चालू करवाएँ।`,
+      );
+    }
     if (missingDocs && missingDocs.length > 0) {
       lines.push(`बाक़ी काग़ज़ात: ${missingDocs.join(', ')}`);
     }
-    lines.push(`अपना केस खोलने के लिए Haq ऐप पर कोड और पिन डालें।`);
+    lines.push(`अपना केस देखने के लिए Haq ऐप पर यह कोड डालें।`);
   } else {
-    lines.push(`*Haq — Jan Suraksha Insurance Case*`);
+    lines.push(`*Haq — Jan Suraksha Insurance Report*`);
     lines.push(`Case Code: *${caseCode}*`);
     if (pin) lines.push(`Security PIN: *${pin}*`);
     if (totalClaimable !== undefined && totalClaimable > 0) {
       lines.push(`Estimated Cover: *${formatINR(totalClaimable)}*`);
     }
+    if (activeCovers && activeCovers.length > 0) {
+      lines.push(`✅ Active Covers: ${activeCovers.join(', ')}`);
+    }
+    if (missingCovers && missingCovers.length > 0) {
+      lines.push(`⚠️ Not Active Yet: ${missingCovers.join(', ')}`);
+      if (missingGap && missingGap > 0) {
+        lines.push(`Protection Gap: *Up to ${formatINR(missingGap)}*`);
+      }
+      lines.push(
+        `Next Step: Visit your home bank branch or Bank Mitra (CSP) with your passbook, Aadhaar, nominee details, and ₹500+ balance to activate.`,
+      );
+    }
     if (missingDocs && missingDocs.length > 0) {
       lines.push(`Documents Needed: ${missingDocs.join(', ')}`);
     }
-    lines.push(`Open the Haq app and enter this code & PIN to continue.`);
+    lines.push(`Open the Haq app with this code to view or continue your case.`);
   }
 
   const url = `https://wa.me/?text=${encodeURIComponent(lines.join('\n'))}`;

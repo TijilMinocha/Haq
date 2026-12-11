@@ -119,6 +119,9 @@ export function AlertsScreen() {
             shareCaseOnWhatsApp({
               caseCode: caseData.code,
               totalClaimable: caseData.evaluation.total_claimable,
+              activeCovers: activeCovers.map((c) => t(`schemes.${c.scheme}.name`)),
+              missingCovers: missingCovers.map((c) => t(`schemes.${c.scheme}.name`)),
+              missingGap,
               lang,
             })
           }
