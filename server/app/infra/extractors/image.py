@@ -5,6 +5,7 @@ import numpy as np
 import pymupdf
 
 from app.infra.extractors.base import UnreadableDocument
+from app.infra.extractors.sniffing import MAX_IMAGE_PIXELS
 
 Image = np.ndarray
 
@@ -23,6 +24,10 @@ def _render_pdf_pages(content: bytes) -> list[Image]:
                 raise UnreadableDocument("pdf has no pages")
             pages: list[Image] = []
             for page in doc[:_MAX_PDF_PAGES]:
+                # A few hundred bytes of PDF can describe a page kilometres wide, and rendering
+                # it would allocate more memory than the instance has.
+                if _pdf_pixels(page.rect) > MAX_IMAGE_PIXELS:
+                    raise UnreadableDocument("pdf page too large")
                 pix = page.get_pixmap(dpi=_PDF_DPI, colorspace=pymupdf.csGRAY)
                 pages.append(
                     np.frombuffer(pix.samples, dtype=np.uint8).reshape(pix.h, pix.w).copy()
@@ -37,7 +42,11 @@ def _render_pdf_pages(content: bytes) -> list[Image]:
 def decode_all(content: bytes, content_type: str) -> list[Image]:
     if content_type == "application/pdf":
         return _render_pdf_pages(content)
-    image = cv2.imdecode(np.frombuffer(content, dtype=np.uint8), cv2.IMREAD_GRAYSCALE)
+    try:
+        image = cv2.imdecode(np.frombuffer(content, dtype=np.uint8), cv2.IMREAD_GRAYSCALE)
+    except cv2.error as exc:
+        # cv2 raises rather than returning None when a header describes an absurd image.
+        raise UnreadableDocument("image could not be decoded") from exc
     if image is None:
         raise UnreadableDocument("image could not be decoded")
     return [image]
@@ -45,6 +54,11 @@ def decode_all(content: bytes, content_type: str) -> list[Image]:
 
 def decode(content: bytes, content_type: str) -> Image:
     return decode_all(content, content_type)[0]
+
+
+def _pdf_pixels(rect: pymupdf.Rect) -> float:
+    scale = _PDF_DPI / 72
+    return float(rect.width) * scale * float(rect.height) * scale
 
 
 def resize(gray: Image) -> Image:

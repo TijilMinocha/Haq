@@ -1,6 +1,6 @@
 from fastapi import APIRouter, status
 
-from app.api.deps import CaseDep, ContainerDep, OptionalOperator
+from app.api.deps import CaseDep, ClientHost, ContainerDep, OptionalOperator
 from app.schemas.case import CaseCreate, CaseCreated, CaseResume, CaseResumed, CaseUpdate, CaseView
 
 router = APIRouter(prefix="/cases", tags=["cases"])
@@ -15,9 +15,9 @@ async def create_case(
 
 @router.post("/resume")
 async def resume_case(
-    body: CaseResume, container: ContainerDep, operator: OptionalOperator
+    body: CaseResume, container: ContainerDep, client: ClientHost, operator: OptionalOperator
 ) -> CaseResumed:
-    return await container.case_service.resume(body, operator.id if operator else None)
+    return await container.case_service.resume(body, client, operator.id if operator else None)
 
 
 @router.get("/{case_id}")
