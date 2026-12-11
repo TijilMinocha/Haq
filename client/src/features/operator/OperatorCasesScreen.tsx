@@ -42,7 +42,7 @@ export function OperatorCasesScreen() {
         </div>
 
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={() => navigate('/')}>
+          <Button variant="outline" size="sm" onClick={() => navigate('/dashboard')}>
             {isHi ? '+ नया केस' : '+ New Case'}
           </Button>
           <Button variant="ghost" size="sm" onClick={handleLogout}>

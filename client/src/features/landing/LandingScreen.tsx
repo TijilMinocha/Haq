@@ -52,21 +52,22 @@ export function LandingScreen() {
           ) : (
             <div className="space-y-3 pt-2">
               <div className="flex flex-col sm:flex-row gap-3">
-                <Link to="/account" className="sm:flex-1 max-w-xs">
+                <Link to="/dashboard" className="sm:flex-1 max-w-xs">
                   <Button variant="primary" size="lg" fullWidth>
-                    {isHi ? 'नागरिक लॉगिन / खाता बनाएँ →' : 'User Login / Sign Up →'}
+                    {isHi ? 'शुरू करें →' : 'Get Started →'}
                   </Button>
                 </Link>
-                <Link to="/operator/login" className="sm:flex-1 max-w-xs">
+                <Link to="/account" className="sm:flex-1 max-w-xs">
                   <Button variant="outline" size="lg" fullWidth>
-                    {isHi ? '🏦 बैंक मित्र लॉगिन' : '🏦 Bank Mitra Login'}
+                    {isHi ? 'लॉगिन / खाता बनाएँ' : 'Sign In / Sign Up'}
                   </Button>
                 </Link>
               </div>
-              <p className="text-xs text-slate-500">
-                {isHi
-                  ? 'निःशुल्क खाता बनाकर अपने सभी केस और पासबुक जाँच सुरक्षित रखें।'
-                  : 'Sign up free to check covers, file claims, and keep your case codes & documents saved.'}{' '}
+              <p className="text-xs text-slate-500 flex flex-wrap items-center gap-x-2 gap-y-1">
+                <Link to="/operator/login" className="font-semibold text-slate-700 hover:underline">
+                  {isHi ? 'बैंक मित्र लॉगिन' : 'Bank Mitra Login'}
+                </Link>
+                <span aria-hidden="true">•</span>
                 <Link to="/demo" className="font-semibold text-[#0f766e] hover:underline">
                   {t('landing.demo_link')}
                 </Link>

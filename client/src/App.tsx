@@ -43,86 +43,19 @@ export default function App() {
           <Route path="/operator/login" element={<OperatorLoginScreen />} />
           <Route path="/demo" element={<DemoScreen />} />
 
-          <Route
-            path="/dashboard"
-            element={
-              <RequireAuth>
-                <DashboardScreen />
-              </RequireAuth>
-            }
-          />
-          <Route
-            path="/assistant"
-            element={
-              <RequireAuth>
-                <AssistantScreen />
-              </RequireAuth>
-            }
-          />
-          <Route
-            path="/resume"
-            element={
-              <RequireAuth>
-                <ResumeScreen />
-              </RequireAuth>
-            }
-          />
-          <Route
-            path="/case/:id/created"
-            element={
-              <RequireAuth>
-                <CaseCreatedScreen />
-              </RequireAuth>
-            }
-          />
-          <Route
-            path="/case/:id/event"
-            element={
-              <RequireAuth>
-                <EventScreen />
-              </RequireAuth>
-            }
-          />
-          <Route
-            path="/case/:id/scan"
-            element={
-              <RequireAuth>
-                <ScanScreen />
-              </RequireAuth>
-            }
-          />
-          <Route
-            path="/case/:id/result"
-            element={
-              <RequireAuth>
-                <ResultScreen />
-              </RequireAuth>
-            }
-          />
-          <Route
-            path="/case/:id/documents"
-            element={
-              <RequireAuth>
-                <DocumentsScreen />
-              </RequireAuth>
-            }
-          />
-          <Route
-            path="/case/:id/submit"
-            element={
-              <RequireAuth>
-                <SubmitScreen />
-              </RequireAuth>
-            }
-          />
-          <Route
-            path="/case/:id/alerts"
-            element={
-              <RequireAuth>
-                <AlertsScreen />
-              </RequireAuth>
-            }
-          />
+          {/* Citizen & guest flows work without mandatory login (cases saved in localStorage) */}
+          <Route path="/dashboard" element={<DashboardScreen />} />
+          <Route path="/assistant" element={<AssistantScreen />} />
+          <Route path="/resume" element={<ResumeScreen />} />
+          <Route path="/case/:id/created" element={<CaseCreatedScreen />} />
+          <Route path="/case/:id/event" element={<EventScreen />} />
+          <Route path="/case/:id/scan" element={<ScanScreen />} />
+          <Route path="/case/:id/result" element={<ResultScreen />} />
+          <Route path="/case/:id/documents" element={<DocumentsScreen />} />
+          <Route path="/case/:id/submit" element={<SubmitScreen />} />
+          <Route path="/case/:id/alerts" element={<AlertsScreen />} />
+
+          {/* Only Bank Mitra portal requires login */}
           <Route
             path="/operator"
             element={

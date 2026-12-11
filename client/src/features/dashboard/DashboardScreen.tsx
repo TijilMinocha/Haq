@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
 import { useCreateCase, useLogout, useMe, useOperatorCases } from '@/api/hooks';
@@ -6,6 +6,8 @@ import type { components } from '@/api/schema';
 import type { CaseSummary } from '@/api/types';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { isOperator, subscribeOperator } from '@/lib/authStore';
+import { forgetCase, listSavedCases, type SavedCase } from '@/lib/caseStore';
 import { formatINR } from '@/lib/format';
 
 type ModeChoice = 'claim' | 'protect';
@@ -16,12 +18,14 @@ export function DashboardScreen() {
   const navigate = useNavigate();
   const isHi = i18n.language !== 'en';
 
+  const loggedIn = useSyncExternalStore(subscribeOperator, isOperator);
   const meQuery = useMe();
   const logout = useLogout();
   const createCase = useCreateCase();
   const casesQuery = useOperatorCases({});
   const savedCases = (casesQuery.data as CaseSummary[] | undefined) ?? [];
 
+  const [guestCases, setGuestCases] = useState<SavedCase[]>(() => listSavedCases());
   const [selectedMode, setSelectedMode] = useState<ModeChoice | null>(null);
   const [pin, setPin] = useState('1234');
   const [pinError, setPinError] = useState<string | null>(null);
@@ -57,14 +61,18 @@ export function DashboardScreen() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
           <span className="text-xs font-bold uppercase tracking-wider text-[#0f766e]">
-            {isHi ? 'नागरिक सेवा केंद्र' : 'Citizen Workspace'}
+            {isHi ? 'नागरिक सेवा केंद्र' : 'Haq Workspace'}
           </span>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-0.5">
-            {isHi
-              ? `नमस्ते, ${meQuery.data?.name ?? 'सदस्य'}`
-              : `Welcome, ${meQuery.data?.name ?? 'Member'}`}
+            {loggedIn
+              ? isHi
+                ? `नमस्ते, ${meQuery.data?.name ?? 'सदस्य'}`
+                : `Welcome, ${meQuery.data?.name ?? 'Member'}`
+              : isHi
+                ? 'आपका बीमा सहायक केंद्र'
+                : 'Your Insurance Workspace'}
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500">{meQuery.data?.email}</p>
+          {loggedIn && <p className="text-xs sm:text-sm text-slate-500">{meQuery.data?.email}</p>}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -73,16 +81,24 @@ export function DashboardScreen() {
               🔑 {isHi ? 'कोड से केस खोलें' : 'Resume by Code'}
             </Button>
           </Link>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              logout();
-              navigate('/');
-            }}
-          >
-            {isHi ? 'लॉगआउट' : 'Logout'}
-          </Button>
+          {loggedIn ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                logout();
+                navigate('/');
+              }}
+            >
+              {isHi ? 'लॉगआउट' : 'Logout'}
+            </Button>
+          ) : (
+            <Link to="/account">
+              <Button variant="primary" size="sm">
+                {isHi ? 'खाता बनाएँ / लॉगिन' : 'Sign In (Optional)'}
+              </Button>
+            </Link>
+          )}
         </div>
       </div>
 
@@ -219,64 +235,114 @@ export function DashboardScreen() {
         </div>
       </div>
 
-      {/* Saved Cases Section */}
+      {/* Saved Cases Section (Account cases when logged in, localStorage cases for guests) */}
       <div className="space-y-4 pt-2 border-t border-slate-200">
-        <h2 className="text-lg font-bold text-slate-900">
-          {isHi ? 'मेरे सुरक्षित केस और दस्तावेज़' : 'My Saved Cases & Documents'} ({savedCases.length})
-        </h2>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <h2 className="text-lg font-bold text-slate-900">
+            {isHi ? 'मेरे केस' : 'My Saved Cases'} ({loggedIn ? savedCases.length : guestCases.length})
+          </h2>
+          {!loggedIn && (
+            <Link to="/account" className="text-xs font-semibold text-[#0f766e] hover:underline">
+              {isHi ? 'सभी डिवाइस पर सेव करने के लिए लॉगिन करें →' : 'Sign in to sync across devices →'}
+            </Link>
+          )}
+        </div>
 
-        {casesQuery.isLoading ? (
-          <Card className="p-8 text-center text-slate-500">{t('common.loading')}</Card>
-        ) : savedCases.length === 0 ? (
+        {loggedIn ? (
+          casesQuery.isLoading ? (
+            <Card className="p-8 text-center text-slate-500">{t('common.loading')}</Card>
+          ) : savedCases.length === 0 ? (
+            <Card className="p-6 text-center text-sm text-slate-500 border-dashed border-2 border-slate-200 bg-slate-50/50">
+              {isHi
+                ? 'अभी कोई पुराना केस नहीं है। ऊपर किसी भी विकल्प से शुरू करने पर आपका केस यहीं सुरक्षित रहेगा।'
+                : 'No saved cases yet. Any check or claim you start above will automatically stay saved here.'}
+            </Card>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {savedCases.map((c) => {
+                const target = c.mode === 'protect' ? `/case/${c.id}/alerts` : `/case/${c.id}/result`;
+                return (
+                  <Link
+                    key={c.id}
+                    to={target}
+                    className="block rounded-2xl border border-slate-200 bg-white p-5 transition-all hover:border-[#0f766e] hover:shadow-xs"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <span className="font-mono text-xs font-bold text-[#0f766e] bg-teal-50 px-2 py-0.5 rounded">
+                          {c.code}
+                        </span>
+                        <h3 className="font-bold text-base text-slate-900 mt-1.5">
+                          {c.subject_name || (isHi ? 'नाम दर्ज नहीं' : 'Unnamed Case')}
+                        </h3>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                          {c.mode === 'protect'
+                            ? isHi
+                              ? '🛡️ जीवित सुरक्षा जाँच'
+                              : '🛡️ Living Cover Check'
+                            : isHi
+                              ? '🏛️ परिवार बीमा दावा'
+                              : '🏛️ Family Insurance Claim'}
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <span className="font-extrabold text-base text-emerald-900 block font-mono">
+                          {formatINR(c.total_claimable)}
+                        </span>
+                        <span className="text-[11px] text-slate-400">
+                          {new Date(c.updated_at).toLocaleDateString()}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-[#0f766e]">
+                      <span>{isHi ? 'जहाँ छोड़ा था वहाँ से आगे बढ़ें' : 'Continue where you left off'}</span>
+                      <span>→</span>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          )
+        ) : guestCases.length === 0 ? (
           <Card className="p-6 text-center text-sm text-slate-500 border-dashed border-2 border-slate-200 bg-slate-50/50">
             {isHi
-              ? 'अभी कोई पुराना केस नहीं है। ऊपर किसी भी विकल्प से शुरू करने पर आपका केस यहीं सुरक्षित रहेगा।'
-              : 'No saved cases yet. Any check or claim you start above will automatically stay saved here.'}
+              ? 'अभी कोई पुराना केस नहीं है। ऊपर किसी भी विकल्प से शुरू करें।'
+              : 'No saved cases yet. Start a check or claim above to begin.'}
           </Card>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {savedCases.map((c) => {
-              const target = c.mode === 'protect' ? `/case/${c.id}/alerts` : `/case/${c.id}/result`;
-              return (
+            {guestCases.map((c) => (
+              <Card key={c.caseId} className="p-5 flex flex-col justify-between gap-3 bg-white border-slate-200">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <span className="font-mono text-sm font-bold text-[#0f766e] bg-teal-50 px-2.5 py-1 rounded">
+                      {c.code || c.caseId}
+                    </span>
+                    <p className="text-xs text-slate-500 mt-2">
+                      {isHi ? 'सहेजा गया:' : 'Saved:'} {new Date(c.savedAt).toLocaleString()}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      forgetCase(c.caseId);
+                      setGuestCases(listSavedCases());
+                    }}
+                    className="text-xs text-slate-400 hover:text-red-600 cursor-pointer"
+                    aria-label={isHi ? 'हटाएँ' : 'Remove'}
+                  >
+                    ✕
+                  </button>
+                </div>
                 <Link
-                  key={c.id}
-                  to={target}
-                  className="block rounded-2xl border border-slate-200 bg-white p-5 transition-all hover:border-[#0f766e] hover:shadow-xs"
+                  to={`/case/${c.caseId}/result`}
+                  className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-[#0f766e] hover:underline"
                 >
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <span className="font-mono text-xs font-bold text-[#0f766e] bg-teal-50 px-2 py-0.5 rounded">
-                        {c.code}
-                      </span>
-                      <h3 className="font-bold text-base text-slate-900 mt-1.5">
-                        {c.subject_name || (isHi ? 'नाम दर्ज नहीं' : 'Unnamed Case')}
-                      </h3>
-                      <p className="text-xs text-slate-500 mt-0.5">
-                        {c.mode === 'protect'
-                          ? isHi
-                            ? '🛡️ जीवित सुरक्षा जाँच'
-                            : '🛡️ Living Cover Check'
-                          : isHi
-                            ? '🏛️ परिवार बीमा दावा'
-                            : '🏛️ Family Insurance Claim'}
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <span className="font-extrabold text-base text-emerald-900 block font-mono">
-                        {formatINR(c.total_claimable)}
-                      </span>
-                      <span className="text-[11px] text-slate-400">
-                        {new Date(c.updated_at).toLocaleDateString()}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-[#0f766e]">
-                    <span>{isHi ? 'जहाँ छोड़ा था वहाँ से आगे बढ़ें' : 'Continue where you left off'}</span>
-                    <span>→</span>
-                  </div>
+                  <span>{isHi ? 'केस खोलें और आगे बढ़ें' : 'Open & Continue Case'}</span>
+                  <span>→</span>
                 </Link>
-              );
-            })}
+              </Card>
+            ))}
           </div>
         )}
       </div>
