@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useParams } from 'react-router';
 import { useCase } from '@/api/hooks';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { shareCaseOnWhatsApp } from '@/lib/share';
 
 export function CaseCreatedScreen() {
   const { i18n } = useTranslation();
@@ -15,6 +16,7 @@ export function CaseCreatedScreen() {
 
   const caseCode =
     caseData?.code || (location.state as { code?: string })?.code || '';
+  const pin = (location.state as { pin?: string })?.pin;
   const mode =
     caseData?.mode || (location.state as { mode?: string })?.mode || 'claim';
 
@@ -58,10 +60,26 @@ export function CaseCreatedScreen() {
         </p>
       </Card>
 
-      <div className="pt-2">
+      <div className="pt-2 space-y-2.5">
         <Button variant="primary" size="lg" fullWidth onClick={handleNext}>
           {isHi ? 'आगे बढ़ें (जानकारी भरें) →' : 'Continue (Enter Details) →'}
         </Button>
+        {caseCode && (
+          <Button
+            variant="outline"
+            size="md"
+            fullWidth
+            onClick={() =>
+              shareCaseOnWhatsApp({
+                caseCode,
+                pin,
+                lang: isHi ? 'hi' : 'en',
+              })
+            }
+          >
+            📲 {isHi ? 'कोड और पिन WhatsApp पर सुरक्षित भेजें' : 'Save Code & PIN via WhatsApp'}
+          </Button>
+        )}
       </div>
     </div>
   );

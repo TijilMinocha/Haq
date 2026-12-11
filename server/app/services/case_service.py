@@ -89,7 +89,9 @@ class CaseService:
         )
         return await self._store(view, DEMO_PIN, operator_id, scenario_id=scenario_id)
 
-    async def resume(self, data: CaseResume, client: str) -> CaseResumed:
+    async def resume(
+        self, data: CaseResume, client: str, operator_id: str | None = None
+    ) -> CaseResumed:
         guards = self._resume_guards(data.case_code, client)
         for store, key in guards:
             await store.check(key)
@@ -106,6 +108,8 @@ class CaseService:
             await store.reset(key)
         token = new_case_token()
         record.token_hashes.add(hash_case_token(token))
+        if operator_id is not None and record.owner_operator_id is None:
+            record.owner_operator_id = operator_id
         await self._cases.save(record)
         return CaseResumed(case_id=record.view.id, access_token=token)
 

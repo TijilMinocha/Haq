@@ -3,14 +3,53 @@ import { fileURLToPath, URL } from 'node:url';
 
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+
+function geminiTerminalLogger(): Plugin {
+  return {
+    name: 'gemini-terminal-logger',
+    configureServer(server) {
+      server.middlewares.use('/__dev/gemini-log', (req, res, next) => {
+        if (req.method !== 'POST') return next();
+        let body = '';
+        req.on('data', (chunk: Buffer) => {
+          body += chunk.toString('utf8');
+        });
+        req.on('end', () => {
+          try {
+            const log = JSON.parse(body) as {
+              model?: string;
+              status?: number | string;
+              durationMs?: number;
+              turns?: number;
+              calls?: string[];
+              text?: string;
+              error?: string;
+            };
+            const calls = log.calls?.length ? ` | tools=[${log.calls.join(', ')}]` : '';
+            const preview = log.text ? ` | reply="${log.text.slice(0, 90)}"` : '';
+            const err = log.error ? ` | error="${log.error}"` : '';
+            console.log(
+              `\x1b[36m[Gemini]\x1b[0m model=${log.model ?? '?'} status=${log.status ?? '?'} (${log.durationMs ?? 0}ms, turns=${log.turns ?? 0})${calls}${preview}${err}`,
+            );
+          } catch {
+            // Ignore malformed dev log payloads
+          }
+          res.statusCode = 204;
+          res.end();
+        });
+      });
+    },
+  };
+}
 
 const apiProxy = { '/api': process.env.API_PROXY_TARGET ?? 'http://localhost:8000' };
 const tunnelHosts = ['.trycloudflare.com'];
 
 export default defineConfig({
   plugins: [
+    geminiTerminalLogger(),
     react(),
     tailwindcss(),
     VitePWA({

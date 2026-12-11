@@ -6,6 +6,12 @@ import { downloadEscalation, downloadForm } from '@/api/downloads';
 import { isApiError } from '@/api/errors';
 import type { Scheme } from '@/api/types';
 import { daysLeftLabel, formatDate } from '@/lib/format';
+import {
+  downloadRbiOmbudsmanDraft,
+  downloadSamePersonAffidavit,
+  shareCaseOnWhatsApp,
+} from '@/lib/share';
+import { speak } from '@/lib/speech';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { StepIndicator } from '@/components/layout/StepIndicator';
@@ -34,6 +40,7 @@ export function SubmitScreen() {
   const eligibleCovers = evaluation.covers.filter(
     (c) => c.status === 'eligible' || c.status === 'likely_eligible',
   );
+  const hasNameMismatch = evaluation.flags.some((f) => f.code === 'name_mismatch');
 
   const handleDownload = async (scheme: Scheme) => {
     if (!id) return;
@@ -191,22 +198,69 @@ export function SubmitScreen() {
                   {isHi ? 'पावती (Receipt) अवश्य लें:' : 'Always obtain receipt:'}
                 </strong>{' '}
                 {isHi
-                  ? 'फ़ॉर्म जमा करने के बाद बैंक की सील और तारीख वाली पावती (acknowledgment) ज़रूर लें।'
-                  : 'Get a stamped and dated receipt with claim reference number.'}
+                  ? 'फ़ॉर्म जमा करने के बाद बैंक की सील और तारीख वाली पावती (acknowledgment) ज़रूर लें। सरकारी नियम (DFS) के अनुसार बैंक को 7 दिन में केस आगे भेजना और बीमा कंपनी को अगले 7 दिन में भुगतान करना होता है।'
+                  : 'Get a stamped and dated receipt with claim reference number. Under DFS rules, the bank must forward the file within 7 days and the insurer must settle within 7 days.'}
               </li>
             </ol>
           </Card>
 
-          <div className="rounded-2xl border border-slate-200 bg-slate-100/70 p-4 sm:p-5 space-y-2">
-            <h3 className="font-bold text-xs sm:text-sm text-slate-900 flex items-center gap-1.5">
-              <span>💡</span>
-              {isHi ? 'यदि बैंक अधिकारी मना करे तो?' : 'If Bank Branch Declines?'}
-            </h3>
-            <p className="text-xs text-slate-600 leading-relaxed">
+          <div className="rounded-2xl border border-amber-200 bg-amber-50/50 p-4 sm:p-5 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="font-bold text-xs sm:text-sm text-amber-950 flex items-center gap-1.5">
+                <span>🛡️</span>
+                {isHi ? 'यदि बैंक अधिकारी मना करे तो?' : 'Bank Counter Defense & Ombudsman'}
+              </h3>
+              <button
+                type="button"
+                onClick={() =>
+                  speak(
+                    isHi
+                      ? 'सर, भारत सरकार के जन सुरक्षा नियमों के तहत पासबुक में कटी प्रीमियम एंट्री ही पॉलिसी का वैध प्रमाण है। कृपया दावा स्वीकार कर मुहर लगी पावती दें।'
+                      : 'Under Government of India Jan Suraksha rules, the passbook premium debit entry is official proof of cover. Please accept this claim and issue a stamped receipt.',
+                    isHi ? 'hi' : 'en',
+                  )
+                }
+                className="px-2.5 py-1 rounded-lg bg-white border border-amber-300 text-[11px] font-bold text-amber-900 hover:bg-amber-100 cursor-pointer shrink-0"
+              >
+                🔊 {isHi ? 'बोलकर सुनाएं' : 'Speak'}
+              </button>
+            </div>
+            <p className="text-xs text-slate-700 leading-relaxed">
               {isHi
-                ? 'शाखा को बताएँ कि पासबुक में कटी प्रीमियम एंट्री ही पॉलिसी का पुख्ता प्रमाण है। यदि वे अस्वीकार करें तो ऊपर दिया गया शिकायत पत्र (Escalation) शाखा प्रबंधक को सौंपें।'
-                : 'Remind the officer that the premium auto-debit entry in the passbook is legal proof of cover. If they refuse, hand over the generated escalation letter.'}
+                ? 'शाखा को बताएँ कि पासबुक में कटी प्रीमियम एंट्री ही पॉलिसी का पुख्ता प्रमाण है। यदि 30 दिन से ज़्यादा देरी हो या शाखा मना करे, तो नीचे से RBI लोकपाल शिकायत पत्र और शपथ पत्र डाउनलोड करें:'
+                : 'Remind the branch officer that the passbook premium debit entry is legal proof of cover. If the branch refuses or delays beyond 30 days, download the RBI Ombudsman complaint draft below:'}
             </p>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => downloadRbiOmbudsmanDraft(caseData, isHi ? 'hi' : 'en')}
+              >
+                🏛️ {isHi ? 'RBI लोकपाल शिकायत पत्र' : 'RBI Ombudsman Draft'}
+              </Button>
+              {hasNameMismatch && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => downloadSamePersonAffidavit(caseData, isHi ? 'hi' : 'en')}
+                >
+                  📄 {isHi ? 'शपथ पत्र (Affidavit)' : 'Same-Person Affidavit'}
+                </Button>
+              )}
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() =>
+                  shareCaseOnWhatsApp({
+                    caseCode: caseData.code,
+                    totalClaimable: evaluation.total_claimable,
+                    lang: isHi ? 'hi' : 'en',
+                  })
+                }
+              >
+                📲 {isHi ? 'WhatsApp पर भेजें' : 'Share on WhatsApp'}
+              </Button>
+            </div>
           </div>
         </div>
       </div>

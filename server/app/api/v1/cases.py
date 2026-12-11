@@ -14,8 +14,10 @@ async def create_case(
 
 
 @router.post("/resume")
-async def resume_case(body: CaseResume, container: ContainerDep, client: ClientHost) -> CaseResumed:
-    return await container.case_service.resume(body, client)
+async def resume_case(
+    body: CaseResume, container: ContainerDep, client: ClientHost, operator: OptionalOperator
+) -> CaseResumed:
+    return await container.case_service.resume(body, client, operator.id if operator else None)
 
 
 @router.get("/{case_id}")

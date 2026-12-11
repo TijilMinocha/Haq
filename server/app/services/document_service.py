@@ -1,3 +1,4 @@
+import logging
 from datetime import UTC, datetime
 
 from fastapi import UploadFile
@@ -13,6 +14,7 @@ from app.schemas.case import CaseView
 from app.schemas.document import DocumentPatch, DocumentView, fields_model
 from app.services.case_service import CaseService
 
+logger = logging.getLogger(__name__)
 _READ_CHUNK_BYTES = 64 * 1024
 
 
@@ -70,6 +72,13 @@ class DocumentService:
         # Only the extracted fields live on; the uploaded bytes are dropped with this call.
         # Masking here as well as in the pipeline means no extractor can store a full number.
         fields = mask_model(fields_model(kind).model_validate(result.fields.model_dump()))
+        logger.info(
+            "Document processed case=%s kind=%s confidence=%.3f fields=%s",
+            record.view.code,
+            kind.value,
+            result.confidence,
+            fields.model_dump(mode="json"),
+        )
         document = DocumentView(
             id=new_id("d"),
             kind=kind,

@@ -32,6 +32,7 @@ _PUBLIC_ROUTES = {
     ("GET", "/api/v1/demo/scenarios"),
     ("POST", "/api/v1/demo/scenarios/{scenario_id}"),
     ("POST", "/api/v1/auth/login"),
+    ("POST", "/api/v1/auth/register"),
     ("POST", "/api/v1/cases"),
     ("POST", "/api/v1/cases/resume"),
 }

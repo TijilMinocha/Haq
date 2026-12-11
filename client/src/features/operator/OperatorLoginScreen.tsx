@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { useLogin } from '@/api/hooks';
 import { isApiError } from '@/api/errors';
 import { Button } from '@/components/ui/Button';
@@ -23,7 +23,7 @@ export function OperatorLoginScreen() {
     setError(null);
 
     try {
-      await loginMutation.mutateAsync({ email, password });
+      await loginMutation.mutateAsync({ email, password, role: 'operator' });
       navigate('/operator');
     } catch (err: unknown) {
       if (isApiError(err, 'invalid_credentials')) {
@@ -94,6 +94,13 @@ export function OperatorLoginScreen() {
         </p>
         <p>mitra@haq.demo / haq-demo-2026</p>
       </div>
+
+      <p className="text-center text-xs text-slate-500">
+        {isHi ? 'नागरिक या परिवार के सदस्य हैं?' : 'Are you a citizen or family member?'}{' '}
+        <Link to="/account" className="font-semibold text-[#0f766e] hover:underline">
+          {isHi ? 'यहाँ लॉगिन करें →' : 'User Login →'}
+        </Link>
+      </p>
     </div>
   );
 }

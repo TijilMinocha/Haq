@@ -1,4 +1,5 @@
 import asyncio
+import logging
 import shutil
 from functools import cached_property
 from typing import Any
@@ -7,9 +8,14 @@ import pytesseract
 
 from app.domain.models import DocumentKind
 from app.infra.extractors.base import ExtractionResult, ExtractorUnavailable
-from app.infra.extractors.image import Image, prepare
+from app.infra.extractors.image import Image, prepare_pages
 from app.infra.extractors.ocr import OcrLine, OcrPage, OcrWord
-from app.infra.extractors.pipeline import Reading, accept, read
+from app.infra.extractors.pdf_text import extract_pdf_text_pages
+from app.infra.extractors.pipeline import Reading, accept, mask_page, read
+from app.infra.extractors.rapidocr import ocr_image as rapidocr_image
+from app.infra.extractors.rapidocr import rapidocr_available
+
+logger = logging.getLogger(__name__)
 
 # Passbooks are uniform tables; certificates and cards have mixed blocks of text.
 _PSM = {DocumentKind.PASSBOOK: 6}
@@ -68,7 +74,7 @@ class TesseractExtractor:
         try:
             return bool(self._passes)
         except ExtractorUnavailable:
-            return False
+            return rapidocr_available()
 
     def _ocr(self, image: Image, kind: DocumentKind, languages: str) -> OcrPage:
         try:
@@ -82,20 +88,62 @@ class TesseractExtractor:
             raise ExtractorUnavailable("tesseract failed") from exc
         return page_from_tesseract(data)
 
-    def _run(self, content: bytes, content_type: str, kind: DocumentKind) -> ExtractionResult:
-        image = prepare(content, content_type)
+    @staticmethod
+    def _log_extracted_page(
+        method: str, kind: DocumentKind, page: OcrPage, reading: Reading
+    ) -> None:
+        masked_lines = [line.text for line in mask_page(page).lines if line.text.strip()]
+        logger.info(
+            "OCR extracted (%s) kind=%s lines=%d confidence=%.3f completeness=%.2f\n"
+            "--- EXTRACTED TEXT ---\n%s\n----------------------",
+            method,
+            kind.value,
+            len(masked_lines),
+            reading.confidence,
+            reading.parsed.completeness,
+            "\n".join(masked_lines[:80]),
+        )
+
+    def _run_tesseract(self, images: list[Image], kind: DocumentKind) -> tuple[OcrPage, Reading]:
+        best_page: OcrPage | None = None
         best: Reading | None = None
         for languages in self._passes:
-            reading = read(self._ocr(image, kind, languages), kind)
+            pages = [self._ocr(image, kind, languages) for image in images]
+            combined = OcrPage(tuple(line for page in pages for line in page.lines))
+            reading = read(combined, kind)
             if best is None or (reading.parsed.completeness, reading.confidence) > (
                 best.parsed.completeness,
                 best.confidence,
             ):
                 best = reading
+                best_page = combined
             if best.parsed.completeness == 1.0:
                 break
-        assert best is not None  # _passes is never empty
-        return accept(best, self._min_confidence)
+        assert best is not None and best_page is not None
+        return best_page, best
+
+    def _run(self, content: bytes, content_type: str, kind: DocumentKind) -> ExtractionResult:
+        if content_type == "application/pdf":
+            pdf_pages = extract_pdf_text_pages(content)
+            if pdf_pages:
+                combined = OcrPage(tuple(line for page in pdf_pages for line in page.lines))
+                reading = read(combined, kind)
+                self._log_extracted_page("pdf_text", kind, combined, reading)
+                return accept(reading, self._min_confidence)
+
+        images = prepare_pages(content, content_type)
+        try:
+            combined, best = self._run_tesseract(images, kind)
+            self._log_extracted_page("tesseract", kind, combined, best)
+            return accept(best, self._min_confidence)
+        except ExtractorUnavailable:
+            if not rapidocr_available():
+                raise
+            pages = [rapidocr_image(image) for image in images]
+            combined = OcrPage(tuple(line for page in pages for line in page.lines))
+            reading = read(combined, kind)
+            self._log_extracted_page("rapidocr", kind, combined, reading)
+            return accept(reading, self._min_confidence)
 
     async def extract(
         self, content: bytes, content_type: str, kind: DocumentKind

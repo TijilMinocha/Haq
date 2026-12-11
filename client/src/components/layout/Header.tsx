@@ -1,15 +1,19 @@
 import { useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate } from 'react-router';
+import { useLogout } from '@/api/hooks';
 import { setLanguage } from '@/i18n';
-import { isOperator, subscribeOperator } from '@/lib/authStore';
+import { getOperatorSession, getSessionRole, isOperator, subscribeOperator } from '@/lib/authStore';
 import { Logo } from '../ui/Logo';
 
 export function Header() {
   const { t, i18n } = useTranslation();
   const location = useLocation();
   const navigate = useNavigate();
-  const operatorLoggedIn = useSyncExternalStore(subscribeOperator, isOperator);
+  const logout = useLogout();
+  const loggedIn = useSyncExternalStore(subscribeOperator, isOperator);
+  const session = useSyncExternalStore(subscribeOperator, getOperatorSession);
+  const role = useSyncExternalStore(subscribeOperator, getSessionRole);
 
   const isHome = location.pathname === '/';
   const currentLang = i18n.language === 'en' ? 'en' : 'hi';
@@ -58,13 +62,44 @@ export function Header() {
         </div>
 
         <div className="flex items-center gap-1.5 sm:gap-2">
-          {operatorLoggedIn && (
-            <Link
-              to="/operator"
-              className="text-xs font-semibold px-2 py-1 rounded bg-teal-50 text-[#0f766e] border border-teal-200 hover:bg-teal-100 shrink-0"
-            >
-              {currentLang === 'hi' ? 'बैंक मित्र' : 'Operator'}
-            </Link>
+          {loggedIn ? (
+            <>
+              <Link
+                to={role === 'operator' ? '/operator' : '/dashboard'}
+                className="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-teal-50 text-[#0f766e] border border-teal-200 hover:bg-teal-100 shrink-0 transition-colors"
+              >
+                {role === 'operator'
+                  ? currentLang === 'hi'
+                    ? '🏦 बैंक मित्र'
+                    : '🏦 Portal'
+                  : `👤 ${session?.name.split(' ')[0] ?? (currentLang === 'hi' ? 'डैशबोर्ड' : 'Dashboard')}`}
+              </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  logout();
+                  navigate('/');
+                }}
+                className="hidden sm:inline-flex text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-50 cursor-pointer shrink-0"
+              >
+                {currentLang === 'hi' ? 'लॉगआउट' : 'Logout'}
+              </button>
+            </>
+          ) : (
+            <>
+              <Link
+                to="/account"
+                className="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-[#0f766e] text-white hover:bg-[#0d5f58] shrink-0 transition-colors"
+              >
+                {currentLang === 'hi' ? 'लॉगिन / खाता' : 'User Login'}
+              </Link>
+              <Link
+                to="/operator/login"
+                className="hidden sm:inline-flex text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 shrink-0 transition-colors"
+              >
+                {currentLang === 'hi' ? 'बैंक मित्र' : 'Bank Mitra'}
+              </Link>
+            </>
           )}
 
           <button
