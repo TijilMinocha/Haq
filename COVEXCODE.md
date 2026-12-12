@@ -33,6 +33,25 @@ Delete `test-out.json` afterwards.
   cannot restart the wrong part of the conversation. There is a watchdog timer because a phone
   with no installed voice for the language never fires `onend`.
 
+## Result screen read-aloud (`client/src/features/result/ResultScreen.tsx`)
+
+- **Do not pass `formatINR(...)` into `speak(...)` on this screen.** Indian-locale browser TTS
+  voices often read formatted rupee values like `₹4,00,000` digit by digit. `handleReadAloud`
+  deliberately announces only whether a claim was found or not (overall and per scheme, noting
+  when bank confirmation is needed for `needs_verification`).
+- Always pass `() => setIsSpeaking(false)` as the `onEnd` callback to `speak(...)`; without it
+  the button stays stuck on "Stop Speaking" after playback ends.
+
+## Other recent client & PDF features
+
+- **Protection alerts & WhatsApp share (`client/src/features/alerts/AlertsScreen.tsx`,
+  `client/src/lib/share.ts`):** The alerts view supports sharing the full protection report over
+  WhatsApp alongside the case checklist share flow.
+- **Same-person affidavit (`server/app/infra/pdf/layouts/affidavit.html.j2`,
+  `server/app/services/form_service.py`, `server/app/api/v1/forms.py`,
+  `client/src/api/downloads.ts`):** Generated server-side alongside the claim form and covered by
+  `server/tests/unit/forms/test_pdfs.py` and `server/tests/api/test_access_control.py`.
+
 ## Server conventions
 
 - **Not every `.py` file is CRLF — check before converting.** The audit's files under
