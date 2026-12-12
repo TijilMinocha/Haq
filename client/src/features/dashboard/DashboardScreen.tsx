@@ -27,7 +27,7 @@ export function DashboardScreen() {
 
   const [guestCases, setGuestCases] = useState<SavedCase[]>(() => listSavedCases());
   const [selectedMode, setSelectedMode] = useState<ModeChoice | null>(null);
-  const [pin, setPin] = useState('1234');
+  const [pin, setPin] = useState('');
   const [pinError, setPinError] = useState<string | null>(null);
 
   const handleStartCase = (mode: ModeChoice) => {
@@ -122,8 +122,8 @@ export function DashboardScreen() {
               maxLength={4}
               value={pin}
               onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
-              placeholder="1234"
-              className="w-full text-center tracking-widest text-3xl font-bold font-mono h-14 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#0f766e]"
+              placeholder="----"
+              className="w-full text-center tracking-widest text-3xl font-bold font-mono h-14 rounded-xl border border-slate-300 bg-white placeholder:text-slate-400/50 focus:outline-none focus:ring-2 focus:ring-[#0f766e]"
             />
             {pinError && <p className="mt-1.5 text-sm font-medium text-red-600">{pinError}</p>}
           </div>
