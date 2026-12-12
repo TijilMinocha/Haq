@@ -22,6 +22,7 @@ _CASE_ROUTES: tuple[tuple[str, str, dict[str, Any]], ...] = (
     ("DELETE", "/cases/{case}/documents/{doc}", {}),
     ("GET", "/cases/{case}/forms/PMJJBY", {}),
     ("GET", "/cases/{case}/letters/escalation?scheme=PMSBY", {}),
+    ("GET", "/cases/{case}/letters/affidavit", {}),
 )
 
 # Route -> what stands in front of it. The audit doc repeats this table.
@@ -46,6 +47,7 @@ _GUARDED_ROUTES = {
     ("DELETE", "/api/v1/cases/{case_id}/documents/{document_id}"),
     ("GET", "/api/v1/cases/{case_id}/forms/{scheme}"),
     ("GET", "/api/v1/cases/{case_id}/letters/escalation"),
+    ("GET", "/api/v1/cases/{case_id}/letters/affidavit"),
 }
 
 

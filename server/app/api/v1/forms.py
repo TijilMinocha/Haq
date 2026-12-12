@@ -33,3 +33,9 @@ async def escalation_letter(
     return _pdf(
         form_service.escalation_letter(view, scheme), f"{view.code}-{scheme}-escalation.pdf"
     )
+
+
+@router.get("/letters/affidavit", response_class=Response, responses={200: _PDF})
+async def affidavit_letter(record: CaseDep, container: ContainerDep) -> Response:
+    view = container.case_service.view(record)
+    return _pdf(form_service.affidavit(view), f"{view.code}-same-person-affidavit.pdf")

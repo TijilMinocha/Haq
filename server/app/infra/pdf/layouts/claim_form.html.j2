@@ -11,11 +11,6 @@ Attach this to the bank's claim form if the branch asks for its own format. /
 / <span class="hi">{{ f.deadline_date }} तक जमा करें</span></div>
 {% endif %}
 
-{% if f.blockers %}
-<div class="warn"><b>Fix before submitting / <span class="hi">जमा करने से पहले ठीक करें</span></b>
-{% for b in f.blockers %}<p>&#8226; {{ b.en }}<br/><span class="hi">{{ b.hi }}</span></p>{% endfor %}</div>
-{% endif %}
-
 <h2>1. Insured person / <span class="hi">बीमित व्यक्ति</span></h2>
 <div>
 {{ row("Name", "नाम", f.insured_name) }}

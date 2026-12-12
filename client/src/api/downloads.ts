@@ -35,3 +35,7 @@ export function downloadEscalation(caseId: string, scheme: Scheme): Promise<void
     `${scheme}-escalation.pdf`,
   );
 }
+
+export function downloadAffidavit(caseId: string): Promise<void> {
+  return download(`/api/v1/cases/${caseId}/letters/affidavit`, 'same-person-affidavit.pdf');
+}

@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { api, unwrap } from '@/api/client';
 import { isApiError } from '@/api/errors';
-import type { CaseView, DocumentKind, Evaluation } from '@/api/types';
+import type { CaseUpdate, CaseView, DocumentKind, Evaluation } from '@/api/types';
 import {
   isSpeechRecognitionSupported,
   isSpeechSynthesisSupported,
@@ -19,6 +20,7 @@ import {
   callsOf,
   generate,
   textOf,
+  trimHistory,
 } from './gemini';
 import { systemPrompt } from './prompt';
 import { loadSettings, saveSettings, type AssistantSettings } from './settings';
@@ -89,6 +91,8 @@ export function useAssistant() {
   const [problem, setProblem] = useState<AssistantProblem | null>(null);
   const [started, setStarted] = useState<boolean>(() => loadSettings().apiKey.length > 0);
   const [pending, setPending] = useState<PendingDocument | null>(null);
+  const [activeCaseView, setActiveCaseView] = useState<CaseView | null>(null);
+  const [savingDetails, setSavingDetails] = useState(false);
 
   const turns = useRef<GeminiTurn[]>([]);
   const caseId = useRef<string | null>(null);
@@ -262,7 +266,7 @@ export function useAssistant() {
           apiKey,
           model,
           systemInstruction: systemPrompt(languageRef.current),
-          contents: turns.current,
+          contents: trimHistory(turns.current),
           tools: TOOLS,
         });
         turns.current = [...turns.current, { role: 'model', parts }];
@@ -351,6 +355,7 @@ export function useAssistant() {
     pendingRef.current = null;
     busy.current = false;
     setPending(null);
+    setActiveCaseView(null);
     setProblem(null);
     setPhase('idle');
     const hasKey = settingsRef.current.apiKey.length > 0;
@@ -364,28 +369,36 @@ export function useAssistant() {
     }
   };
 
-  const attachFile = async (file: File): Promise<void> => {
+  const attachFile = async (file: File, explicitKind?: DocumentKind): Promise<void> => {
     const target = pendingRef.current;
     const id = caseId.current;
-    if (!target || busy.current) return;
+    const docKind = explicitKind ?? target?.kind;
+    if (!docKind || busy.current) return;
     if (!id) {
       setProblem('upload_failed');
       return;
     }
     setProblem(null);
-    patchRequest(target.bubbleId, 'reading');
+    if (target && (!explicitKind || explicitKind === target.kind)) {
+      patchRequest(target.bubbleId, 'reading');
+    }
     let uploadedView: CaseView;
     try {
-      uploadedView = await uploadDocument(id, target.kind, file);
+      uploadedView = await uploadDocument(id, docKind, file);
     } catch (error) {
-      patchRequest(target.bubbleId, 'waiting');
+      if (target && (!explicitKind || explicitKind === target.kind)) {
+        patchRequest(target.bubbleId, 'waiting');
+      }
       setProblem(isApiError(error, 'document_unreadable') ? 'unreadable' : 'upload_failed');
       return;
     }
     latestView.current = uploadedView;
-    patchRequest(target.bubbleId, 'read');
-    pendingRef.current = null;
-    setPending(null);
+    setActiveCaseView(uploadedView);
+    if (target && (!explicitKind || explicitKind === target.kind)) {
+      patchRequest(target.bubbleId, 'read');
+      pendingRef.current = null;
+      setPending(null);
+    }
     applyOutcome({ findings: uploadedView.evaluation });
     const summaryJson = JSON.stringify(summarise(uploadedView));
     turns.current = [
@@ -395,13 +408,51 @@ export function useAssistant() {
         parts: [
           {
             text:
-              `The user just uploaded: ${target.kind}. ` +
+              `The user just uploaded: ${docKind}. ` +
               `Updated case_summary (no PII, no need to call read_progress): ${summaryJson}`,
           },
         ],
       },
     ];
     await runModel();
+  };
+
+  const updateDetails = async (patch: CaseUpdate): Promise<boolean> => {
+    const id = caseId.current;
+    if (!id || savingDetails || busy.current) return false;
+    setSavingDetails(true);
+    setProblem(null);
+    try {
+      const updatedView = await unwrap(
+        api.PATCH('/api/v1/cases/{case_id}', {
+          params: { path: { case_id: id } },
+          body: patch,
+        }),
+      );
+      latestView.current = updatedView;
+      setActiveCaseView(updatedView);
+      applyOutcome({ findings: updatedView.evaluation });
+      const summaryJson = JSON.stringify(summarise(updatedView));
+      turns.current = [
+        ...turns.current,
+        {
+          role: 'user',
+          parts: [
+            {
+              text:
+                `The user updated case details (event type/date/names) via the form. ` +
+                `Updated case_summary (no PII, no need to call read_progress): ${summaryJson}`,
+            },
+          ],
+        },
+      ];
+      return true;
+    } catch {
+      setProblem('upload_failed');
+      return false;
+    } finally {
+      setSavingDetails(false);
+    }
   };
 
   const toggleMic = (): void => {
@@ -449,6 +500,9 @@ export function useAssistant() {
     restart,
     submit,
     attachFile,
+    updateDetails,
+    activeCaseView,
+    savingDetails,
     toggleMic,
     applySettings,
     clearProblem: () => setProblem(null),
