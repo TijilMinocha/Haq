@@ -53,16 +53,42 @@ export function ResultScreen() {
       return;
     }
 
-    const textToSpeak = isHi
-      ? `आपके परिवार के लिए कुल ${formatINR(evaluation.total_claimable)} की बीमा राशि का दावा मिल सकता है। इसमें ${evaluation.covers
-          .map((c) => `${t(`schemes.${c.scheme}.name`)} से ${formatINR(c.amount)}`)
-          .join(', ')} शामिल है।`
-      : `Your family is eligible for up to ${formatINR(evaluation.total_claimable)} across covers including ${evaluation.covers
-          .map((c) => `${t(`schemes.${c.scheme}.name`)}: ${formatINR(c.amount)}`)
-          .join(', ')}.`;
+    const coverSummaries = evaluation.covers
+      .map((c) => {
+        const schemeName = t(`schemes.${c.scheme}.name`);
+        if (c.status === 'eligible' || c.status === 'likely_eligible') {
+          return isHi ? `${schemeName}: दावा मिला।` : `${schemeName}: claim found.`;
+        }
+        if (c.status === 'needs_verification') {
+          return isHi
+            ? `${schemeName}: दावा मिला, बैंक पुष्टि करेगा।`
+            : `${schemeName}: claim found, bank confirmation needed.`;
+        }
+        return isHi ? `${schemeName}: दावा नहीं मिला।` : `${schemeName}: claim not found.`;
+      })
+      .join(' ');
+
+    const hasClaim =
+      evaluation.total_claimable > 0 ||
+      evaluation.covers.some(
+        (c) =>
+          c.status === 'eligible' ||
+          c.status === 'likely_eligible' ||
+          c.status === 'needs_verification',
+      );
+
+    const headline = hasClaim
+      ? isHi
+        ? 'आपके परिवार के लिए बीमा दावा मिला है।'
+        : 'A claim was found for your family.'
+      : isHi
+        ? 'आपके परिवार के लिए कोई बीमा दावा नहीं मिला।'
+        : 'No claim was found for your family.';
+
+    const textToSpeak = coverSummaries ? `${headline} ${coverSummaries}` : headline;
 
     setIsSpeaking(true);
-    speak(textToSpeak, i18n.language);
+    speak(textToSpeak, i18n.language, () => setIsSpeaking(false));
   };
 
   return (
