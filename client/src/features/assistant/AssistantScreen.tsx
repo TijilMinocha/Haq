@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { downloadEscalation, downloadForm } from '@/api/downloads';
-import type { Evaluation } from '@/api/types';
+import { downloadAffidavit, downloadEscalation, downloadForm } from '@/api/downloads';
+import type { CaseUpdate, CaseView, DocumentKind, Evaluation } from '@/api/types';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { StatusBadge } from '@/components/ui/StatusBadge';
@@ -212,7 +212,10 @@ export function AssistantScreen() {
                 lang={lang}
                 canReplay={phase === 'idle'}
                 onReplay={replay}
-                onUpload={(file) => void assistant.attachFile(file)}
+                onUpload={(file, kind) => void assistant.attachFile(file, kind)}
+                onUpdateDetails={assistant.updateDetails}
+                caseView={assistant.activeCaseView}
+                savingDetails={assistant.savingDetails}
                 evaluation={latestFindings}
                 hasDocuments={hasDocuments}
               />
@@ -332,7 +335,10 @@ interface BubbleViewProps {
   lang: 'hi' | 'en';
   canReplay: boolean;
   onReplay: (text: string) => void;
-  onUpload: (file: File) => void;
+  onUpload: (file: File, kind?: DocumentKind) => void;
+  onUpdateDetails: (patch: CaseUpdate) => Promise<boolean>;
+  caseView: CaseView | null;
+  savingDetails: boolean;
   evaluation: Evaluation | undefined;
   hasDocuments: boolean;
 }
@@ -344,6 +350,9 @@ function BubbleView({
   canReplay,
   onReplay,
   onUpload,
+  onUpdateDetails,
+  caseView,
+  savingDetails,
   evaluation,
   hasDocuments,
 }: BubbleViewProps) {
@@ -453,7 +462,17 @@ function BubbleView({
   }
 
   if (bubble.kind === 'findings') {
-    return <FindingsCard evaluation={bubble.evaluation} lang={lang} hasDocuments={hasDocuments} />;
+    return (
+      <FindingsCard
+        evaluation={bubble.evaluation}
+        lang={lang}
+        hasDocuments={hasDocuments}
+        onUpload={onUpload}
+        onUpdateDetails={onUpdateDetails}
+        caseView={caseView}
+        savingDetails={savingDetails}
+      />
+    );
   }
 
   return <FinalCard caseId={bubble.caseId} isHi={isHi} evaluation={evaluation} />;
@@ -463,16 +482,69 @@ interface FindingsCardProps {
   evaluation: Evaluation;
   lang: 'hi' | 'en';
   hasDocuments: boolean;
+  onUpload: (file: File, kind?: DocumentKind) => void;
+  onUpdateDetails: (patch: CaseUpdate) => Promise<boolean>;
+  caseView: CaseView | null;
+  savingDetails: boolean;
 }
 
-function FindingsCard({ evaluation, lang, hasDocuments }: FindingsCardProps) {
+function FindingsCard({
+  evaluation,
+  lang,
+  hasDocuments,
+  onUpload,
+  onUpdateDetails,
+  caseView,
+  savingDetails,
+}: FindingsCardProps) {
   const { t: translate } = useTranslation();
   const isHi = lang === 'hi';
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [eventType, setEventType] = useState<string>(caseView?.event.type ?? '');
+  const [eventDate, setEventDate] = useState<string>(caseView?.event.date ?? '');
+  const [subjectName, setSubjectName] = useState<string>(caseView?.subject.name ?? '');
+  const [nomineeName, setNomineeName] = useState<string>(caseView?.nominee.name ?? '');
+  const [savedMsg, setSavedMsg] = useState(false);
+
+  useEffect(() => {
+    setEventType(caseView?.event.type ?? '');
+    setEventDate(caseView?.event.date ?? '');
+    setSubjectName(caseView?.subject.name ?? '');
+    setNomineeName(caseView?.nominee.name ?? '');
+  }, [caseView]);
+
   const covers = evaluation.covers.filter((cover) => cover.status !== 'not_found');
   const blockers = evaluation.flags.filter((flag) => flag.severity === 'blocker');
-  const missing = evaluation.checklist.filter(
-    (item) => item.required && item.status === 'missing',
+  const missingKinds = Array.from(
+    new Set(
+      evaluation.checklist
+        .filter((item) => item.required && item.status === 'missing')
+        .map((item) => item.document_kind),
+    ),
   );
+
+  const handleSaveDetails = async () => {
+    setSavedMsg(false);
+    const patch: CaseUpdate = {
+      event: {
+        type: eventType
+          ? (eventType as 'natural_death' | 'accidental_death' | 'accidental_disability')
+          : null,
+        date: eventDate || null,
+      },
+      subject: {
+        name: subjectName.trim() || null,
+      },
+      nominee: {
+        name: nomineeName.trim() || null,
+      },
+    };
+    const ok = await onUpdateDetails(patch);
+    if (ok) {
+      setSavedMsg(true);
+      setDetailsOpen(false);
+    }
+  };
 
   return (
     <Card className="space-y-3 border-[#0f766e]/30 p-4">
@@ -525,15 +597,139 @@ function FindingsCard({ evaluation, lang, hasDocuments }: FindingsCardProps) {
         </div>
       )}
 
-      {missing.length > 0 && (
-        <p className="text-xs leading-snug text-slate-600">
-          <span className="font-semibold text-slate-800">
-            {isHi ? 'अभी बाक़ी: ' : 'Still needed: '}
-          </span>
-          {Array.from(
-            new Set(missing.map((item) => DOCUMENT_LABELS[item.document_kind][lang])),
-          ).join(', ')}
-        </p>
+      {missingKinds.length > 0 && (
+        <div className="space-y-1.5">
+          <p className="text-xs font-semibold text-slate-800">
+            {isHi ? 'अपलोड करें (अभी बाक़ी काग़ज़ात):' : 'Upload missing documents:'}
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {missingKinds.map((docKind) => (
+              <label
+                key={docKind}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#0f766e]/40 bg-teal-50/50 px-2.5 py-1 text-[11px] font-semibold text-[#0f766e] hover:bg-teal-100/70"
+              >
+                <span aria-hidden="true">📤</span>
+                <span>{DOCUMENT_LABELS[docKind][lang]}</span>
+                <input
+                  type="file"
+                  accept="image/*,application/pdf"
+                  capture="environment"
+                  className="hidden"
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    if (file) onUpload(file, docKind);
+                    event.target.value = '';
+                  }}
+                />
+              </label>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {caseView && (
+        <div className="border-t border-slate-100 pt-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setDetailsOpen((prev) => !prev);
+                setSavedMsg(false);
+              }}
+              className="text-xs font-semibold text-[#0f766e] hover:underline"
+            >
+              📅{' '}
+              {detailsOpen
+                ? isHi
+                  ? 'विवरण बंद करें'
+                  : 'Hide details form'
+                : isHi
+                  ? 'मृत्यु की तारीख / केस विवरण भरें'
+                  : 'Add date of death / case details'}
+            </button>
+            {savedMsg && (
+              <span className="text-[11px] font-semibold text-emerald-700">
+                ✓ {isHi ? 'सेव हो गया' : 'Saved'}
+              </span>
+            )}
+          </div>
+
+          {detailsOpen && (
+            <div className="mt-2.5 space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <label className="space-y-1">
+                  <span className="font-semibold text-slate-700">
+                    {isHi ? 'घटना का प्रकार' : 'Event type'}
+                  </span>
+                  <select
+                    value={eventType}
+                    onChange={(event) => setEventType(event.target.value)}
+                    className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900"
+                  >
+                    <option value="">{isHi ? 'चुनें...' : 'Select...'}</option>
+                    <option value="natural_death">
+                      {isHi ? 'सामान्य मृत्यु' : 'Natural death'}
+                    </option>
+                    <option value="accidental_death">
+                      {isHi ? 'दुर्घटना मृत्यु' : 'Accidental death'}
+                    </option>
+                    <option value="accidental_disability">
+                      {isHi ? 'दुर्घटना विकलांगता' : 'Accidental disability'}
+                    </option>
+                  </select>
+                </label>
+
+                <label className="space-y-1">
+                  <span className="font-semibold text-slate-700">
+                    {isHi ? 'मृत्यु / घटना की तारीख' : 'Date of death / event'}
+                  </span>
+                  <input
+                    type="date"
+                    value={eventDate}
+                    onChange={(event) => setEventDate(event.target.value)}
+                    className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900"
+                  />
+                </label>
+
+                <label className="space-y-1">
+                  <span className="font-semibold text-slate-700">
+                    {isHi ? 'खाताधारक का नाम' : 'Account holder name'}
+                  </span>
+                  <input
+                    type="text"
+                    value={subjectName}
+                    onChange={(event) => setSubjectName(event.target.value)}
+                    placeholder={isHi ? 'वैकल्पिक' : 'Optional'}
+                    className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900"
+                  />
+                </label>
+
+                <label className="space-y-1">
+                  <span className="font-semibold text-slate-700">
+                    {isHi ? 'नॉमिनी का नाम' : 'Nominee name'}
+                  </span>
+                  <input
+                    type="text"
+                    value={nomineeName}
+                    onChange={(event) => setNomineeName(event.target.value)}
+                    placeholder={isHi ? 'वैकल्पिक' : 'Optional'}
+                    className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900"
+                  />
+                </label>
+              </div>
+
+              <div className="flex justify-end pt-1">
+                <Button
+                  size="sm"
+                  loading={savingDetails}
+                  onClick={() => void handleSaveDetails()}
+                >
+                  {isHi ? 'सेव करके दोबारा जाँचें' : 'Save & recheck'}
+                </Button>
+              </div>
+            </div>
+          )}
+        </div>
       )}
 
       {evaluation.deadlines.length > 0 && (
@@ -584,6 +780,7 @@ function FinalCard({
     .filter((cover) => cover.amount > 0)
     .map((cover) => cover.scheme);
   const primary = schemes[0];
+  const hasMismatch = (evaluation?.flags ?? []).some((flag) => flag.code === 'name_mismatch');
 
   if (schemes.length === 0) {
     return (
@@ -628,6 +825,15 @@ function FinalCard({
             className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
           >
             ⬇ {isHi ? 'शिकायत पत्र' : 'Escalation letter'}
+          </button>
+        )}
+        {hasMismatch && (
+          <button
+            type="button"
+            onClick={() => void downloadAffidavit(caseId).catch(() => undefined)}
+            className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900 hover:bg-amber-100"
+          >
+            ⬇ {isHi ? 'शपथ पत्र (PDF)' : 'Affidavit (PDF)'}
           </button>
         )}
       </div>

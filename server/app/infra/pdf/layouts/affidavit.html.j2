@@ -1,0 +1,80 @@
+{% from "_macros.html.j2" import value %}
+<div class="letter">
+{% if lang == "hi" %}
+<h1>एक ही व्यक्ति का शपथ पत्र (Same-Person Affidavit)</h1>
+<p class="sub">स्टाम्प पेपर पर नोटरी/प्रथम श्रेणी मजिस्ट्रेट से सत्यापित करवाकर बैंक शाखा में दावा फ़ॉर्म के साथ संलग्न करें।</p>
+<p class="hi">दिनांक: {{ prepared_on }} &nbsp;|&nbsp; केस संख्या: {{ case_code }}</p>
+
+<p class="hi">मैं, <b>{{ value(claimant_name) }}</b>{% if relation_hi %}, स्व. {{ value(primary_name) }} का/की {{ relation_hi }}{% endif %},
+निवासी ________________________________________________, एतद्द्वारा शपथपूर्वक घोषणा करता/करती हूँ कि:</p>
+
+<ol class="hi">
+<li>यह कि <b>{{ value(primary_name) }}</b> (बैंक खाता संख्या: {{ value(account) }}, बैंक: {{ value(bank) }}, शाखा: {{ value(branch) }})
+{% if is_death %}का निधन हो चुका है{% else %}मेरे खाते से संबंधित हैं{% endif %}।</li>
+<li>यह कि विभिन्न आधिकारिक दस्तावेज़ों में उनका नाम वर्तनी की सामान्य भिन्नता के कारण अलग-अलग प्रकार से दर्ज है:</li>
+</ol>
+
+<table>
+<tr><th>दस्तावेज़ (Document)</th><th>दर्ज नाम (Name as recorded)</th></tr>
+{% for entry in name_entries %}
+<tr><td>{{ entry.doc_hi }} ({{ entry.doc_en }})</td><td><b>{{ entry.name }}</b></td></tr>
+{% endfor %}
+</table>
+
+<ol class="hi" start="3">
+<li>यह कि ऊपर सूचीबद्ध सभी नाम <b>एक ही व्यक्ति</b> के हैं और कोई अन्य व्यक्ति नहीं है।</li>
+<li>यह कि मैं उपर्युक्त बैंक खाते के अंतर्गत देय बीमा दावा राशि का वैध दावेदार/नॉमिनी हूँ।</li>
+<li>यह कि इस शपथ पत्र में दी गई सभी जानकारी मेरी जानकारी एवं विश्वास के अनुसार पूर्णतः सत्य है।</li>
+</ol>
+
+<p class="hi sign">
+शपथकर्ता के हस्ताक्षर / अंगूठे का निशान: ________________________<br/>
+नाम: {{ value(claimant_name) }}<br/>
+मोबाइल संख्या: ________________________<br/>
+आधार संख्या (अंतिम 4 अंक): ____________
+</p>
+
+<div class="box">
+<p class="hi"><b>सत्यापन / नोटरी प्रमाणन (For Notary / Executive Magistrate)</b></p>
+<p class="hi">दिनांक: ______________ &nbsp;&nbsp; स्थान: ______________ &nbsp;&nbsp; मुहर एवं हस्ताक्षर: ________________________</p>
+</div>
+{% else %}
+<h1>Affidavit of One and the Same Person</h1>
+<p class="sub">Print on appropriate non-judicial stamp paper, get attested by a Notary Public / Executive Magistrate, and attach with the bank claim form.</p>
+<p>Date: {{ prepared_on }} &nbsp;|&nbsp; Case Ref: {{ case_code }}</p>
+
+<p>I, <b>{{ value(claimant_name) }}</b>{% if relation_en %}, {{ relation_en|lower }} of late {{ value(primary_name) }}{% endif %},
+residing at ________________________________________________, do hereby solemnly affirm and declare as follows:</p>
+
+<ol>
+<li>That <b>{{ value(primary_name) }}</b> (Bank Account: {{ value(account) }}, Bank: {{ value(bank) }}, Branch: {{ value(branch) }})
+{% if is_death %}is the deceased account holder{% else %}is the account holder{% endif %} linked to this insurance claim.</li>
+<li>That due to minor spelling/clerical variations, the name appears slightly differently across official documents as listed below:</li>
+</ol>
+
+<table>
+<tr><th>Document</th><th>Name as recorded</th></tr>
+{% for entry in name_entries %}
+<tr><td>{{ entry.doc_en }}</td><td><b>{{ entry.name }}</b></td></tr>
+{% endfor %}
+</table>
+
+<ol start="3">
+<li>That all the names listed above refer to <b>one and the same person</b> and no other person.</li>
+<li>That I am the lawful claimant/nominee entitled to receive the insurance claim proceeds for the said account.</li>
+<li>That the contents of this affidavit are true and correct to the best of my knowledge and belief.</li>
+</ol>
+
+<p class="sign">
+Signature / Thumb impression of Deponent: ________________________<br/>
+Name: {{ value(claimant_name) }}<br/>
+Mobile Number: ________________________<br/>
+Aadhaar (last 4 digits): ____________
+</p>
+
+<div class="box">
+<p><b>Verification / Notarisation (For Notary Public / Executive Magistrate)</b></p>
+<p>Date: ______________ &nbsp;&nbsp; Place: ______________ &nbsp;&nbsp; Seal &amp; Signature: ________________________</p>
+</div>
+{% endif %}
+</div>

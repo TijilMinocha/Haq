@@ -3,11 +3,9 @@ const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models';
 /** Suggestions, not a whitelist: the ID is free text because Google adds and retires models.
  * Add or type any model the API key can reach in AI Studio. */
 export const MODELS = [
-  'gemini-2.5-flash-lite',
-  'gemini-2.5-flash',
-  'gemini-2.5-pro',
-  'gemini-2.0-flash',
-  'gemini-2.0-flash-lite',
+  'gemini-3.5-flash-lite',
+  'gemini-3.1-flash-lite',
+  'gemini-3.5-flash',
 ] as const;
 
 export type AssistantErrorCode =
@@ -70,12 +68,26 @@ export interface GenerateInput {
 }
 
 function generationConfig(model: string): Record<string, unknown> {
-  const config: Record<string, unknown> = { temperature: 0.6, maxOutputTokens: 800 };
-  // A spoken answer is two sentences; thinking only adds latency to every turn.
-  if (model.startsWith('gemini-2.5')) {
+  const config: Record<string, unknown> = { temperature: 0.6, maxOutputTokens: 600 };
+  // A spoken answer is two sentences; thinking only adds 10-20s of latency per turn.
+  if (/^gemini-(2\.5|3)/.test(model)) {
     config.thinkingConfig = { thinkingBudget: 0 };
   }
   return config;
+}
+
+/** Keeps the most recent turns without slicing in the middle of a functionCall/Response pair. */
+export function trimHistory(turns: GeminiTurn[], maxTurns = 12): GeminiTurn[] {
+  if (turns.length <= maxTurns) return turns;
+  let start = turns.length - maxTurns;
+  while (start < turns.length) {
+    const turn = turns[start];
+    const isPlainUserTurn =
+      turn?.role === 'user' && turn.parts.every((part) => part.functionResponse === undefined);
+    if (isPlainUserTurn) return turns.slice(start);
+    start += 1;
+  }
+  return turns.slice(-2);
 }
 
 export function errorFromResponse(status: number, payload: GeminiPayload): AssistantError {

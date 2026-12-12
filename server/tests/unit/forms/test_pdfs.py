@@ -30,8 +30,19 @@ def test_claim_form_carries_the_case(sunita: CaseView, scheme: Scheme) -> None:
     for expected in ("Ramesh Kumar", "Sunita Devi", "XXXXXXXX4417", "HAQ-7K3P", "₹2,00,000"):
         assert expected in text
     assert "दावा" in text
+    assert "Fix before submitting" not in text
     assert _has_devanagari_font(pdf)
     assert ("FIR number" in text) is (scheme is not Scheme.PMJJBY)
+
+
+def test_affidavit_puts_family_language_first(sunita: CaseView) -> None:
+    pdf = form_service.affidavit(sunita)
+    pages = _pages(pdf)
+    assert len(pages) == 2
+    assert "एक ही" in pages[0] and "One and the Same Person" not in pages[0]
+    assert "One and the Same Person" in pages[1]
+    assert "HAQ-7K3P" in pages[1]
+    assert _has_devanagari_font(pdf)
 
 
 def test_escalation_letter_puts_family_language_first(sunita: CaseView) -> None:

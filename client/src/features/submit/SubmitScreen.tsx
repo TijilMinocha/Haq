@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
 import { useCase } from '@/api/hooks';
-import { downloadEscalation, downloadForm } from '@/api/downloads';
+import { downloadAffidavit, downloadEscalation, downloadForm } from '@/api/downloads';
 import { isApiError } from '@/api/errors';
 import type { Scheme } from '@/api/types';
 import { daysLeftLabel, formatDate } from '@/lib/format';
@@ -242,9 +242,13 @@ export function SubmitScreen() {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => downloadSamePersonAffidavit(caseData, isHi ? 'hi' : 'en')}
+                  onClick={() =>
+                    void downloadAffidavit(caseData.id).catch(() =>
+                      downloadSamePersonAffidavit(caseData, isHi ? 'hi' : 'en'),
+                    )
+                  }
                 >
-                  📄 {isHi ? 'शपथ पत्र (Affidavit)' : 'Same-Person Affidavit'}
+                  📄 {isHi ? 'शपथ पत्र (PDF)' : 'Same-Person Affidavit (PDF)'}
                 </Button>
               )}
               <Button
