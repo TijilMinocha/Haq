@@ -80,14 +80,10 @@ def affidavit(view: CaseView) -> bytes:
         or view.subject.name
         or (death_cert.deceased_name if death_cert else None)
     )
-    account = (
-        f"XXXXXXXX{passbook.account_last4}" if passbook and passbook.account_last4 else None
-    )
+    account = f"XXXXXXXX{passbook.account_last4}" if passbook and passbook.account_last4 else None
     claimant_name = view.nominee.name or (passbook.nominee_name if passbook else None)
     relation_en = view.nominee.relation
-    relation_hi = (
-        RELATIONS_HI.get(relation_en.strip().lower()) if relation_en else None
-    )
+    relation_hi = RELATIONS_HI.get(relation_en.strip().lower()) if relation_en else None
     is_death = view.event.type in (EventType.NATURAL_DEATH, EventType.ACCIDENTAL_DEATH)
     ctx = {
         "case_code": view.code,

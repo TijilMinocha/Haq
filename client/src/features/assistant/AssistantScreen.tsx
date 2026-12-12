@@ -506,12 +506,14 @@ function FindingsCard({
   const [nomineeName, setNomineeName] = useState<string>(caseView?.nominee.name ?? '');
   const [savedMsg, setSavedMsg] = useState(false);
 
-  useEffect(() => {
+  const [syncedCase, setSyncedCase] = useState(caseView);
+  if (caseView !== syncedCase) {
+    setSyncedCase(caseView);
     setEventType(caseView?.event.type ?? '');
     setEventDate(caseView?.event.date ?? '');
     setSubjectName(caseView?.subject.name ?? '');
     setNomineeName(caseView?.nominee.name ?? '');
-  }, [caseView]);
+  }
 
   const covers = evaluation.covers.filter((cover) => cover.status !== 'not_found');
   const blockers = evaluation.flags.filter((flag) => flag.severity === 'blocker');

@@ -99,3 +99,18 @@ def test_generic_fir() -> None:
     assert fields == GenericFields(
         name="Ramesh Kumar", date=date(2026, 11, 15), reference_number="118/2026"
     )
+
+
+def test_generic_bank_proof_reads_account_holder() -> None:
+    fields = generic.parse(
+        page(
+            """
+            STATE BANK OF INDIA
+            SAVINGS BANK ACCOUNT PASSBOOK
+            Account Holder: SUNITA DEVI
+            W/O LATE RAMESH KUMAR
+            Date of Issue: 18-11-2026
+            """
+        )
+    ).fields
+    assert fields == GenericFields(name="Sunita Devi", date=date(2026, 11, 18))
