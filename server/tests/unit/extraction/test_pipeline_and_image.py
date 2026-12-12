@@ -4,7 +4,14 @@ import pytest
 
 from app.domain.models import DocumentKind
 from app.infra.extractors.base import UnreadableDocument
-from app.infra.extractors.image import decode, decode_all, estimate_skew, prepare, prepare_pages, resize
+from app.infra.extractors.image import (
+    decode,
+    decode_all,
+    estimate_skew,
+    prepare,
+    prepare_pages,
+    resize,
+)
 from app.infra.extractors.mock import MockExtractor
 from app.infra.extractors.ocr import OcrPage
 from app.infra.extractors.pipeline import interpret
