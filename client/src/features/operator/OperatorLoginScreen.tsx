@@ -13,7 +13,7 @@ export function OperatorLoginScreen() {
   const loginMutation = useLogin();
 
   const [email, setEmail] = useState('mitra@haq.demo');
-  const [password, setPassword] = useState('haq-demo-2026');
+  const [password, setPassword] = useState('haq-judges-7391');
   const [error, setError] = useState<string | null>(null);
 
   const isHi = i18n.language !== 'en';
@@ -92,7 +92,7 @@ export function OperatorLoginScreen() {
         <p className="font-semibold text-slate-800">
           {isHi ? 'डेमो खाता:' : 'Demo Credentials:'}
         </p>
-        <p>mitra@haq.demo / haq-demo-2026</p>
+        <p>mitra@haq.demo / haq-judges-7391</p>
       </div>
 
       <p className="text-center text-xs text-slate-500">

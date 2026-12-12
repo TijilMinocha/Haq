@@ -52,6 +52,14 @@ Delete `test-out.json` afterwards.
   `client/src/api/downloads.ts`):** Generated server-side alongside the claim form and covered by
   `server/tests/unit/forms/test_pdfs.py` and `server/tests/api/test_access_control.py`.
 
+## Case PIN input (`client/src/features/dashboard/DashboardScreen.tsx`)
+
+- the "Set 4-digit Case PIN" field used to start pre-filled with `1234`.
+  It now starts empty with a faded `----` placeholder (`placeholder:text-slate-400/50`), so each
+  user picks their own PIN. Keep the initial `pin` state as `''`; a non-empty default hides the
+  placeholder and nudges everyone onto the same guessable PIN. The demo scenarios still use
+  `1234` on purpose (`DemoScreen.tsx`).
+
 ## Server conventions
 
 - **Not every `.py` file is CRLF — check before converting.** The audit's files under
