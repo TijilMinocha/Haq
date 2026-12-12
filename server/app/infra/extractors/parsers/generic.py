@@ -14,6 +14,7 @@ from app.schemas.document import GenericFields
 
 _NAME = re.compile(
     r"name\s*of\s*(?:the\s*)?(?:deceased|victim|injured|person|patient|applicant)|"
+    r"a(?:/c|ccount)\s*holder(?:'?s)?(?:\s*name)?|"
     r"(?<![a-z])name(?!\s*of\s*(?:father|mother|husband|informant|complainant|police))",
     re.I,
 )

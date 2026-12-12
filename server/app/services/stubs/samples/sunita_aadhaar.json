@@ -3,7 +3,7 @@
   "fields": {
     "name": "Ramesh Kumar",
     "date_of_birth": "1984-03-12",
-    "gender": "M",
+    "gender": "male",
     "aadhaar_masked": "XXXX-XXXX-8921"
   }
 }
